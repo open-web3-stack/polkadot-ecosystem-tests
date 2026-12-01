@@ -96,6 +96,56 @@ exports[`Westend Collectives AllianceMotion > Addressing a motion > alliance pro
 ]
 `;
 
+exports[`Westend Collectives AllianceMotion > Addressing a motion > vote and close - ProposalMissing for the hash of the call alone > close with the hash of the call alone: ExtrinsicFailed event 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x02000000",
+          "index": 51,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Operational",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Westend Collectives AllianceMotion > Addressing a motion > vote and close - ProposalMissing for the hash of the call alone > vote with the hash of the call alone: ExtrinsicFailed event 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x02000000",
+          "index": 51,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Operational",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 500000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Westend Collectives AllianceMotion > Immediate execution > propose with threshold 1 - DuplicateProposal while a threshold 1 motion is pending > alliance propose with threshold 1: Proposed event 1`] = `
 [
   {
@@ -107,6 +157,31 @@ exports[`Westend Collectives AllianceMotion > Immediate execution > propose with
     },
     "method": "Proposed",
     "section": "allianceMotion",
+  },
+]
+`;
+
+exports[`Westend Collectives AllianceMotion > Immediate execution > propose with threshold 1 - DuplicateProposal while a threshold 1 motion is pending > threshold 1 propose beside a pending threshold 1 motion: ExtrinsicFailed event 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 51,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Operational",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 500000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
   },
 ]
 `;
@@ -152,6 +227,31 @@ exports[`Westend Collectives AllianceMotion > Member execution > execute - Membe
     },
     "method": "MemberExecuted",
     "section": "allianceMotion",
+  },
+]
+`;
+
+exports[`Westend Collectives AllianceMotion > Proposal identity > propose - DuplicateProposal for the same call and threshold > duplicate propose with threshold 2: ExtrinsicFailed event 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 51,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Operational",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
   },
 ]
 `;

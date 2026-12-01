@@ -328,7 +328,8 @@ async function sameCallWithTwoThresholds(client: Client<any, any>) {
  * 3. Verify the motion is stored under the hash of the call and threshold 2
  * 4. Bob proposes the same call with threshold 2
  * 5. Verify the call failed with `DuplicateProposal`
- * 6. Verify the open motions and the proposal count did not change
+ * 6. Verify the open motions, the proposal count, and the stored call and votes under that hash
+ *    did not change
  */
 async function proposeSameCallAndThresholdFails(client: Client<any, any>) {
   const { alice, bob } = testAccounts
@@ -348,17 +349,26 @@ async function proposeSameCallAndThresholdFails(client: Client<any, any>) {
   const openBefore = await openMotions(client)
   expect(openBefore).toContain(motionHash)
   const countBefore = (await client.api.query.allianceMotion.proposalCount()).toNumber()
+  const proposalBefore = await client.api.query.allianceMotion.proposalOf(motionHash)
+  const votingBefore = await client.api.query.allianceMotion.voting(motionHash)
+  expect(proposalBefore.isSome).toBe(true)
+  expect(votingBefore.isSome).toBe(true)
 
   // 4. Same call, same threshold
   await sendTransaction(proposeTx.signAsync(bob))
   await client.dev.newBlock()
 
   // 5. DuplicateProposal
+  await checkSystemEvents(client, { section: 'system', method: 'ExtrinsicFailed' }).toMatchSnapshot(
+    'duplicate propose with threshold 2: ExtrinsicFailed event',
+  )
   await expectAllianceMotionError(client, 'DuplicateProposal')
 
   // 6. Nothing changed
   expect(await openMotions(client)).toEqual(openBefore)
   expect((await client.api.query.allianceMotion.proposalCount()).toNumber()).toBe(countBefore)
+  expect((await client.api.query.allianceMotion.proposalOf(motionHash)).toHex()).toBe(proposalBefore.toHex())
+  expect((await client.api.query.allianceMotion.voting(motionHash)).toHex()).toBe(votingBefore.toHex())
 }
 
 /// -------
@@ -377,7 +387,7 @@ async function proposeSameCallAndThresholdFails(client: Client<any, any>) {
  * 2. Bob proposes `set_rule` with threshold 1
  * 3. Verify the `Executed` event: the hash covers the call and threshold 1, and the result is
  *    `BadOrigin`
- * 4. Verify nothing was stored and the rule did not change
+ * 4. Verify neither the call nor a voting record was stored, and the rule did not change
  */
 async function proposeWithThresholdOneExecutes(client: Client<any, any>) {
   const { bob } = testAccounts
@@ -411,6 +421,7 @@ async function proposeWithThresholdOneExecutes(client: Client<any, any>) {
   expect(await openMotions(client)).toEqual(openBefore)
   expect((await client.api.query.allianceMotion.proposalCount()).toNumber()).toBe(countBefore)
   expect((await client.api.query.allianceMotion.proposalOf(executedHash)).isNone).toBe(true)
+  expect((await client.api.query.allianceMotion.voting(executedHash)).isNone).toBe(true)
   expect(await allianceRule(client)).toEqual(ruleBefore)
 }
 
@@ -476,7 +487,8 @@ async function immediateExecutionBesidePendingMotion(client: Client<any, any>) {
  *    threshold 1
  * 4. Bob proposes the same call with threshold 1 through `allianceMotion.propose`
  * 5. Verify the call failed with `DuplicateProposal`
- * 6. Verify the pending motion, the proposal count and the rule did not change
+ * 6. Verify the open motions, the proposal count, the stored call and votes of the pending motion,
+ *    and the rule did not change
  */
 async function immediateExecutionOfPendingThresholdOneMotionFails(client: Client<any, any>) {
   const { alice, bob } = testAccounts
@@ -504,17 +516,26 @@ async function immediateExecutionOfPendingThresholdOneMotionFails(client: Client
   const openBefore = await openMotions(client)
   expect(openBefore).toContain(motionHash)
   const countBefore = (await client.api.query.allianceMotion.proposalCount()).toNumber()
+  const proposalBefore = await client.api.query.allianceMotion.proposalOf(motionHash)
+  const votingBefore = await client.api.query.allianceMotion.voting(motionHash)
+  expect(proposalBefore.isSome).toBe(true)
+  expect(votingBefore.isSome).toBe(true)
 
   // 4. Same call and threshold, for immediate execution
   await sendTransaction(client.api.tx.allianceMotion.propose(threshold, call.method, length).signAsync(bob))
   await client.dev.newBlock()
 
   // 5. DuplicateProposal
+  await checkSystemEvents(client, { section: 'system', method: 'ExtrinsicFailed' }).toMatchSnapshot(
+    'threshold 1 propose beside a pending threshold 1 motion: ExtrinsicFailed event',
+  )
   await expectAllianceMotionError(client, 'DuplicateProposal')
 
   // 6. Nothing changed
   expect(await openMotions(client)).toEqual(openBefore)
   expect((await client.api.query.allianceMotion.proposalCount()).toNumber()).toBe(countBefore)
+  expect((await client.api.query.allianceMotion.proposalOf(motionHash)).toHex()).toBe(proposalBefore.toHex())
+  expect((await client.api.query.allianceMotion.voting(motionHash)).toHex()).toBe(votingBefore.toHex())
   expect(await allianceRule(client)).toEqual(ruleBefore)
 }
 
@@ -559,12 +580,18 @@ async function voteAndCloseByCallHashFail(client: Client<any, any>) {
   // 4. Vote with the hash of the call alone
   await sendTransaction(allianceMotion.vote(callHash, index, true).signAsync(bob))
   await client.dev.newBlock()
+  await checkSystemEvents(client, { section: 'system', method: 'ExtrinsicFailed' }).toMatchSnapshot(
+    'vote with the hash of the call alone: ExtrinsicFailed event',
+  )
   await expectAllianceMotionError(client, 'ProposalMissing')
 
   // 5. Close with the hash of the call alone
   const { weight } = await call.paymentInfo(bob.address)
   await sendTransaction(allianceMotion.close(callHash, index, weight, length).signAsync(bob))
   await client.dev.newBlock()
+  await checkSystemEvents(client, { section: 'system', method: 'ExtrinsicFailed' }).toMatchSnapshot(
+    'close with the hash of the call alone: ExtrinsicFailed event',
+  )
   await expectAllianceMotionError(client, 'ProposalMissing')
 
   // 6. Still open, no votes
