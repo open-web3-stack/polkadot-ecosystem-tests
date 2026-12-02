@@ -14,7 +14,7 @@ const testConfig: TestConfig = {
 // Chopsticks' relay-to-para wiring (`connectVertical`) still reads `Dmp.downwardMessageQueues`,
 // which Westend retired for paged DMP storage, so suites that pair the relay with a parachain
 // cannot run yet. Restore them when chopsticks supports paged DMP:
-// https://github.com/AcalaNetwork/chopsticks/issues/1104
+// https://github.com/AcalaNetwork/chopsticks/issues/1118
 // registerTestTree(systemE2ETestsViaRemoteScheduler(westend, assetHubWestend, testConfig))
 
 registerTestTree(systemE2ETestsForParaWithScheduler(assetHubWestend, testConfig))
