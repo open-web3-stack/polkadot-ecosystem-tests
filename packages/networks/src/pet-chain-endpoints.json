@@ -10,13 +10,13 @@
     "wss://asset-hub-westend-rpc.n.dwellir.com"
   ],
   "collectivesWestend": [
-    "wss://collectives-westend-rpc.n.dwellir.com",
-    "wss://westend-collectives-rpc.polkadot.io"
+    "wss://westend-collectives-rpc.polkadot.io",
+    "wss://collectives-westend-rpc.n.dwellir.com"
   ],
   "assetHubPolkadot": [
     "wss://rpc-asset-hub-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io/assethub",
-    "wss://asset-hub-polkadot-rpc.n.dwellir.com"
+    "wss://asset-hub-polkadot-rpc.n.dwellir.com",
+    "wss://dot-rpc.stakeworld.io/assethub"
   ],
   "bridgeHubPolkadot": [
     "wss://rpc-bridge-hub-polkadot.luckyfriday.io",
@@ -25,8 +25,8 @@
   ],
   "collectivesPolkadot": [
     "wss://rpc-collectives-polkadot.luckyfriday.io",
-    "wss://collectives-polkadot-rpc.n.dwellir.com",
-    "wss://dot-rpc.stakeworld.io/collectives"
+    "wss://dot-rpc.stakeworld.io/collectives",
+    "wss://collectives-polkadot-rpc.n.dwellir.com"
   ],
   "coretimePolkadot": [
     "wss://rpc-coretime-polkadot.luckyfriday.io",
@@ -38,14 +38,14 @@
   ],
   "peoplePolkadot": [
     "wss://rpc-people-polkadot.luckyfriday.io",
-    "wss://people-polkadot-rpc.n.dwellir.com",
-    "wss://dot-rpc.stakeworld.io/people"
+    "wss://dot-rpc.stakeworld.io/people",
+    "wss://people-polkadot-rpc.n.dwellir.com"
   ],
   "acala": [
+    "wss://acala-rpc-0.aca-api.network",
     "wss://acala-rpc.aca-api.network",
     "wss://acala-rpc-3.aca-api.network/ws",
     "wss://acala-rpc-1.aca-api.network",
-    "wss://acala-rpc-0.aca-api.network",
     "wss://rpc-acala.luckyfriday.io"
   ],
   "bifrostPolkadot": [
@@ -66,8 +66,8 @@
     "wss://astar-rpc.n.dwellir.com"
   ],
   "kusama": [
-    "wss://rpc-kusama.luckyfriday.io",
-    "wss://kusama-rpc.n.dwellir.com"
+    "wss://kusama-rpc.n.dwellir.com",
+    "wss://rpc-kusama.luckyfriday.io"
   ],
   "assetHubKusama": [
     "wss://rpc-asset-hub-kusama.luckyfriday.io",
@@ -100,8 +100,8 @@
     "wss://rpc-karura.luckyfriday.io"
   ],
   "bifrostKusama": [
-    "wss://hk.bifrost-rpc.liebi.com/ws",
-    "wss://bifrost-rpc.liebi.com/ws"
+    "wss://bifrost-rpc.liebi.com/ws",
+    "wss://hk.bifrost-rpc.liebi.com/ws"
   ],
   "basilisk": [
     "wss://rpc.basilisk.cloud",
