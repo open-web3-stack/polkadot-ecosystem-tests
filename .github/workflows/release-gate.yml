@@ -16,6 +16,12 @@
 
 name: Release gate
 
+# GitHub's default shell runs without pipefail, so a failing `jq` at the start of a
+# pipeline was masked by the `while` loop at its end. Explicit `bash` adds pipefail.
+defaults:
+  run:
+    shell: bash
+
 on:
   workflow_call:
     inputs:
@@ -148,6 +154,18 @@ jobs:
         with:
           repository: open-web3-stack/polkadot-ecosystem-tests
           ref: ${{ inputs.gate_ref }}
+
+      # If environment-map failed under advisory, its outputs are empty. Without this check
+      # the shards would set no overrides, test the live chains, and report a pass for a
+      # candidate that was never loaded.
+      - name: Require the chain map
+        env:
+          CHAINS: ${{ needs.environment-map.outputs.chains }}
+        run: |
+          if [ -z "$CHAINS" ] || [ "$(echo "$CHAINS" | jq 'length')" = "0" ]; then
+            echo "::error::environment-map produced no chains, nothing to gate"
+            exit 1
+          fi
 
       - name: Download candidate runtimes
         uses: actions/download-artifact@v7
