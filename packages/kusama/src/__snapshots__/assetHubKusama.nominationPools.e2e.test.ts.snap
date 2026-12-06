@@ -188,7 +188,7 @@ exports[`Kusama Asset Hub Nomination Pools > nomination pool global config test 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 1000000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },

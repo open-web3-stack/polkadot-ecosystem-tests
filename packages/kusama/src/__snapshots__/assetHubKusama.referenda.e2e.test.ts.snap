@@ -298,7 +298,7 @@ exports[`Kusama Asset Hub Referenda > Decision deposit > place decision deposit 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -323,7 +323,7 @@ exports[`Kusama Asset Hub Referenda > Decision deposit > place decision deposit 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -900,7 +900,7 @@ exports[`Kusama Asset Hub Referenda > Submission > submit with a lookup length t
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -925,7 +925,7 @@ exports[`Kusama Asset Hub Referenda > Submission > submit with a proposal origin
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -950,7 +950,7 @@ exports[`Kusama Asset Hub Referenda > Submission > submit without the submission
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },

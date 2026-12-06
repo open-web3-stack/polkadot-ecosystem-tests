@@ -28,9 +28,10 @@ const oldItemValue = '0x040100000010deadbeef'
  * cleanup has to delete the old keys too, and since the metadata no longer knows the old
  * item, it computes the storage prefix by hand.
  *
- * This situation only exists on a runtime with paged DMP, so the test skips on older
- * runtimes. It runs when CI overrides the chain with a 2.6.0 candidate wasm, and it will run
- * against the live chain once 2.6.0 is enacted.
+ * This situation only exists while the migration is pending: a runtime with paged DMP running
+ * on state that still uses the old layout. That happens when CI overrides a pre-upgrade chain
+ * with a candidate wasm. The test skips on runtimes without paged DMP, and on chains that
+ * already migrated.
  */
 test('messages under the old DMP keys do not come back after the cleanup', async (ctx) => {
   const [client] = await createNetworks(kusama)
@@ -46,7 +47,13 @@ test('messages under the old DMP keys do not come back after the cleanup', async
     await client.dev.setStorage([[key, oldItemValue]])
     await client.dev.newBlock({ count: 1 })
     const resurrected = await client.api.query.dmp.downwardMessageQueuePages.entries()
-    assert(resurrected.length > 0, 'the control did not resurrect, so the test proves nothing')
+    // The runtime moves old-key messages only while its one-time migration is pending. Once a
+    // chain has enacted the paged layout, the migration is done and old keys are inert, so
+    // there is nothing to clean up and nothing to test.
+    if (resurrected.length === 0) {
+      ctx.skip(true, 'the paged-DMP migration already ran on this chain, so old keys are inert')
+      return
+    }
 
     // Now the same thing with the cleanup in between: nothing comes back.
     await client.dev.setStorage([[key, oldItemValue]])

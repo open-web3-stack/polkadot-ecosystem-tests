@@ -641,7 +641,7 @@ exports[`Polkadot Fellowship referenda > refunds > refundDecisionDeposit - alrea
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -666,7 +666,7 @@ exports[`Polkadot Fellowship referenda > refunds > refundDecisionDeposit - alrea
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -691,7 +691,7 @@ exports[`Polkadot Fellowship referenda > refunds > refundDecisionDeposit - ongoi
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -852,7 +852,7 @@ exports[`Polkadot Fellowship referenda > refunds > refunds - unknown referendum 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },

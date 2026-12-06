@@ -284,7 +284,7 @@ exports[`Polkadot Asset Hub Referenda > Decision deposit > place decision deposi
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -309,7 +309,7 @@ exports[`Polkadot Asset Hub Referenda > Decision deposit > place decision deposi
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -693,7 +693,7 @@ exports[`Polkadot Asset Hub Referenda > Refunds > refund both deposits of a canc
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -762,7 +762,7 @@ exports[`Polkadot Asset Hub Referenda > Refunds > refund decision deposit of an 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -787,7 +787,7 @@ exports[`Polkadot Asset Hub Referenda > Refunds > refund decision deposit of an 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -812,7 +812,7 @@ exports[`Polkadot Asset Hub Referenda > Refunds > refund deposits of a killed re
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -837,7 +837,7 @@ exports[`Polkadot Asset Hub Referenda > Refunds > refund deposits of a killed re
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -886,7 +886,7 @@ exports[`Polkadot Asset Hub Referenda > Submission > submit with a lookup length
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 500000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -911,7 +911,7 @@ exports[`Polkadot Asset Hub Referenda > Submission > submit with a proposal orig
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 500000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -936,7 +936,7 @@ exports[`Polkadot Asset Hub Referenda > Submission > submit without the submissi
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 500000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
