@@ -443,7 +443,7 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Child bounties > fund child abo
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 1000000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -468,7 +468,7 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Child bounties > fund child at 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 1000000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -493,7 +493,7 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Child bounties > fund child bel
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 1000000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -518,7 +518,7 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Child bounties > fund child by 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 1000000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -757,19 +757,115 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Close > close parent after chil
 [
   {
     "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+      "paymentId": "(rounded 18000000000000000000)",
+    },
+    "method": "Paid",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyCanceled",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
       "id": null,
-      "result": {
-        "Err": {
-          "Module": {
-            "error": "0x08000000",
-            "index": 98,
-          },
-        },
-      },
+      "result": "Ok",
       "task": "(redacted)",
     },
     "method": "Dispatched",
     "section": "scheduler",
+  },
+]
+`;
+
+exports[`Kusama Asset Hub Multi-Asset Bounties > Close > close parent after one child paid out and one closed - only the paid-out value withheld > close parent after child payout and child refund: events 1`] = `
+[
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+      "paymentId": "(rounded 18000000000000000000)",
+    },
+    "method": "Paid",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyCanceled",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "id": null,
+      "result": "Ok",
+      "task": "(redacted)",
+    },
+    "method": "Dispatched",
+    "section": "scheduler",
+  },
+]
+`;
+
+exports[`Kusama Asset Hub Multi-Asset Bounties > Close > close parent whose child took its whole value - nothing left to refund > close parent fully paid to child: events 1`] = `
+[
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+      "paymentId": "(rounded 18000000000000000000)",
+    },
+    "method": "Paid",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyCanceled",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "id": null,
+      "result": "Ok",
+      "task": "(redacted)",
+    },
+    "method": "Dispatched",
+    "section": "scheduler",
+  },
+]
+`;
+
+exports[`Kusama Asset Hub Multi-Asset Bounties > Close > close parent whose child took its whole value - nothing left to refund > settle zero refund of parent: events 1`] = `
+[
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyRefundProcessed",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "amount": "(rounded 100000000000)",
+      "reason": {
+        "MultiAssetBounties": "CuratorDeposit",
+      },
+      "who": "D8ew585BL5H1ALhn4kmJoxhgqcgKDZLPc6xunJNv4mmrBns",
+    },
+    "method": "Released",
+    "section": "balances",
   },
 ]
 `;
@@ -818,6 +914,52 @@ exports[`Kusama Asset Hub Multi-Asset Bounties > Close > curator closes own Acti
 `;
 
 exports[`Kusama Asset Hub Multi-Asset Bounties > Close > curator closes own Active bounty - refund, deposit released > settle refund of curator-closed bounty: events 1`] = `
+[
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyRefundProcessed",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "amount": "(rounded 100000000000)",
+      "reason": {
+        "MultiAssetBounties": "CuratorDeposit",
+      },
+      "who": "D8ew585BL5H1ALhn4kmJoxhgqcgKDZLPc6xunJNv4mmrBns",
+    },
+    "method": "Released",
+    "section": "balances",
+  },
+]
+`;
+
+exports[`Kusama Asset Hub Multi-Asset Bounties > Close > curator closes parent after child payout - net refund settles, deposit released > curator closes parent after child payout: events 1`] = `
+[
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+      "paymentId": "(rounded 18000000000000000000)",
+    },
+    "method": "Paid",
+    "section": "multiAssetBounties",
+  },
+  {
+    "data": {
+      "childIndex": null,
+      "index": "(bounty index)",
+    },
+    "method": "BountyCanceled",
+    "section": "multiAssetBounties",
+  },
+]
+`;
+
+exports[`Kusama Asset Hub Multi-Asset Bounties > Close > curator closes parent after child payout - net refund settles, deposit released > settle net refund of curator-closed parent: events 1`] = `
 [
   {
     "data": {

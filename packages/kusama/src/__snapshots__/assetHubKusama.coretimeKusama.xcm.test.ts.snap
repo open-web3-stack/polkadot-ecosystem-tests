@@ -393,7 +393,7 @@ exports[`assetHubKusama & coretimeKusama > coretimeKusama transfer KSM to assetH
         "Complete": {
           "used": {
             "proofSize": "(rounded 4000)",
-            "refTime": "(rounded 200000000)",
+            "refTime": "(rounded 100000000)",
           },
         },
       },

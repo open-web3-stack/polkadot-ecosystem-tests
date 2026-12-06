@@ -139,8 +139,8 @@ exports[`acala & astar > acala transfer ACA to astar > to chain xcm events 1`] =
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 9000)",
-        "refTime": "(rounded 900000000)",
+        "proofSize": "(rounded 10000)",
+        "refTime": "(rounded 1000000000)",
       },
     },
     "method": "Processed",
@@ -366,7 +366,7 @@ exports[`acala & astar > acala transfer DOT to astar > route chain xcm events 1`
       "success": true,
       "weightUsed": {
         "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 800000000)",
+        "refTime": "(rounded 900000000)",
       },
     },
     "method": "Processed",
@@ -392,8 +392,8 @@ exports[`acala & astar > acala transfer DOT to astar > to chain xcm events 1`] =
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 9000)",
-        "refTime": "(rounded 900000000)",
+        "proofSize": "(rounded 10000)",
+        "refTime": "(rounded 1000000000)",
       },
     },
     "method": "Processed",
@@ -763,113 +763,122 @@ exports[`acala & astar > astar transfer DOT to acala > from chain hrmp messages 
 [
   {
     "data": [
-      "ConcatenatedVersionedXcm",
-      {
-        "v4": [
-          {
-            "withdrawAsset": [
-              {
-                "fun": {
-                  "fungible": 1000000000000,
-                },
-                "id": {
-                  "interior": {
-                    "here": null,
-                  },
-                  "parents": 1,
-                },
-              },
-            ],
-          },
-          {
-            "clearOrigin": null,
-          },
-          {
-            "buyExecution": {
-              "fees": {
-                "fun": {
-                  "fungible": 500000000000,
-                },
-                "id": {
-                  "interior": {
-                    "here": null,
-                  },
-                  "parents": 1,
-                },
-              },
-              "weightLimit": {
-                "unlimited": null,
-              },
-            },
-          },
-          {
-            "depositReserveAsset": {
-              "assets": {
-                "wild": {
-                  "allCounted": 1,
-                },
-              },
-              "dest": {
-                "interior": {
-                  "x1": [
-                    {
-                      "parachain": 2000,
-                    },
-                  ],
-                },
-                "parents": 1,
-              },
-              "xcm": [
+      "ConcatenatedOpaqueVersionedXcm",
+      [
+        {
+          "v4": [
+            {
+              "withdrawAsset": [
                 {
-                  "buyExecution": {
-                    "fees": {
-                      "fun": {
-                        "fungible": 500000000000,
-                      },
-                      "id": {
-                        "interior": {
-                          "here": null,
-                        },
-                        "parents": 1,
-                      },
-                    },
-                    "weightLimit": {
-                      "unlimited": null,
-                    },
+                  "fun": {
+                    "fungible": 1000000000000,
                   },
-                },
-                {
-                  "depositAsset": {
-                    "assets": {
-                      "wild": {
-                        "allCounted": 2,
-                      },
+                  "id": {
+                    "interior": {
+                      "here": null,
                     },
-                    "beneficiary": {
-                      "interior": {
-                        "x1": [
-                          {
-                            "accountId32": {
-                              "id": "0xd17c2d7823ebf260fd138f2d7e27d114c0145d968b5ff5006125f2414fadae69",
-                              "network": null,
-                            },
-                          },
-                        ],
-                      },
-                      "parents": 0,
-                    },
+                    "parents": 1,
                   },
                 },
               ],
             },
-          },
-          {
-            "setTopic": "(redacted)",
-          },
-        ],
-      },
+            {
+              "clearOrigin": null,
+            },
+            {
+              "buyExecution": {
+                "fees": {
+                  "fun": {
+                    "fungible": 500000000000,
+                  },
+                  "id": {
+                    "interior": {
+                      "here": null,
+                    },
+                    "parents": 1,
+                  },
+                },
+                "weightLimit": {
+                  "unlimited": null,
+                },
+              },
+            },
+            {
+              "depositReserveAsset": {
+                "assets": {
+                  "wild": {
+                    "allCounted": 1,
+                  },
+                },
+                "dest": {
+                  "interior": {
+                    "x1": [
+                      {
+                        "parachain": 2000,
+                      },
+                    ],
+                  },
+                  "parents": 1,
+                },
+                "xcm": [
+                  {
+                    "buyExecution": {
+                      "fees": {
+                        "fun": {
+                          "fungible": 500000000000,
+                        },
+                        "id": {
+                          "interior": {
+                            "here": null,
+                          },
+                          "parents": 1,
+                        },
+                      },
+                      "weightLimit": {
+                        "unlimited": null,
+                      },
+                    },
+                  },
+                  {
+                    "depositAsset": {
+                      "assets": {
+                        "wild": {
+                          "allCounted": 2,
+                        },
+                      },
+                      "beneficiary": {
+                        "interior": {
+                          "x1": [
+                            {
+                              "accountId32": {
+                                "id": "0xd17c2d7823ebf260fd138f2d7e27d114c0145d968b5ff5006125f2414fadae69",
+                                "network": null,
+                              },
+                            },
+                          ],
+                        },
+                        "parents": 0,
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              "setTopic": "(redacted)",
+            },
+          ],
+        },
+      ],
     ],
     "recipient": 1000,
+  },
+  {
+    "data": [
+      "ConcatenatedOpaqueVersionedXcm",
+      [],
+    ],
+    "recipient": 2000,
   },
 ]
 `;
@@ -885,7 +894,7 @@ exports[`acala & astar > astar transfer DOT to acala > route chain xcm events 1`
       "success": true,
       "weightUsed": {
         "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 800000000)",
+        "refTime": "(rounded 900000000)",
       },
     },
     "method": "Processed",

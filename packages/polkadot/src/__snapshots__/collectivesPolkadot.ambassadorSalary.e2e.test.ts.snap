@@ -466,7 +466,7 @@ exports[`Polkadot Collectives Ambassador Salary > Payment status > check_payment
       "success": false,
       "weightUsed": {
         "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 600000000)",
+        "refTime": "(rounded 700000000)",
       },
     },
     "method": "Processed",

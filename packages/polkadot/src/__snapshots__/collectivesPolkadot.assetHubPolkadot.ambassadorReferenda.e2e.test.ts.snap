@@ -247,7 +247,7 @@ exports[`Polkadot Ambassador referenda > cancel and kill > kill - FellowshipAdmi
       "success": true,
       "weightUsed": {
         "proofSize": "(rounded 200000)",
-        "refTime": "(rounded 700000000)",
+        "refTime": "(rounded 600000000)",
       },
     },
     "method": "Processed",
@@ -534,7 +534,7 @@ exports[`Polkadot Ambassador referenda > submission > submit - below the minimum
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -554,7 +554,7 @@ exports[`Polkadot Ambassador referenda > submission > submit - below the minimum
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -595,7 +595,7 @@ exports[`Polkadot Ambassador referenda > submission > submit - proposal origin w
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },

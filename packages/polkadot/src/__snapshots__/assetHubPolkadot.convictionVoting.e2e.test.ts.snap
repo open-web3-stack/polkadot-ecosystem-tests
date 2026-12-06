@@ -29,7 +29,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > delegate more than 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -54,7 +54,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > delegate on a class
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -112,7 +112,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > delegate to self - 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -137,7 +137,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > delegate twice in o
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -162,7 +162,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > delegate while voti
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -213,7 +213,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Delegation > undelegate without 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 30000000000)",
+          "refTime": "(rounded 40000000000)",
         },
       },
     },
@@ -349,7 +349,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove a vote t
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -374,7 +374,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove a vote t
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 500000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -399,7 +399,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove other vo
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -437,7 +437,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove other vo
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -462,7 +462,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove other vo
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 400000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -535,7 +535,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Removing votes > remove vote aft
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 500000000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -832,7 +832,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Voting > vote on a cancelled pol
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -923,7 +923,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Voting > vote up to MaxVotes - l
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -970,7 +970,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Voting > vote up to the total ba
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -1039,7 +1039,7 @@ exports[`Polkadot Asset Hub Conviction Voting > Voting > vote while delegating -
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },

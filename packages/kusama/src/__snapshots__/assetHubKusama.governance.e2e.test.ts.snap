@@ -247,7 +247,7 @@ exports[`Kusama Asset Hub Governance > referenda tests > referendum lifecycle te
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 600000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -740,7 +740,7 @@ exports[`Kusama Asset Hub Governance > referenda tests > referendum lifecycle te
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -785,7 +785,7 @@ exports[`Kusama Asset Hub Governance > referenda tests > referendum lifecycle te
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },

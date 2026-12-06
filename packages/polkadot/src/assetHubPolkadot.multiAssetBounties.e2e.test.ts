@@ -16,9 +16,9 @@ const testConfig: MultiAssetBountiesTestConfig = {
   // `CuratorDepositMultiplier`, `CuratorDepositMin` and `CuratorDepositMax` in
   // `asset-hub-polkadot/src/treasury.rs`.
   curatorDeposit: { multiplier: 500_000n, min: 10n * DOT, max: 200n * DOT },
-  // The deployed pallet (0.6.1) refunds a closed parent's full value. Fixed upstream in
-  // polkadot-sdk #13258; set this to true once a runtime with the fix is live.
-  parentRefundNetOfChildren: false,
+  // polkadot-sdk #13258 fixed the refund of a closed parent to net of its paid-out children;
+  // the fix went live with runtimes 2.7.0 (stable2611).
+  parentRefundNetOfChildren: true,
 }
 
 registerTestTree(multiAssetBountiesE2ETests(assetHubPolkadot, testConfig))
