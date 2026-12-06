@@ -33,6 +33,7 @@ jobs:
               "people_westend_runtime": "https://people-westend-rpc.n.dwellir.com",
               "coretime_westend_runtime": "https://coretime-westend-rpc.n.dwellir.com",
               "bridge_hub_westend_runtime": "https://bridge-hub-westend-rpc.n.dwellir.com",
+              "collectives_westend_runtime": "https://collectives-westend-rpc.n.dwellir.com",
           }
           for name, url in chains.items():
               body = json.dumps({
