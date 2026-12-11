@@ -873,13 +873,6 @@ exports[`acala & astar > astar transfer DOT to acala > from chain hrmp messages 
     ],
     "recipient": 1000,
   },
-  {
-    "data": [
-      "ConcatenatedOpaqueVersionedXcm",
-      [],
-    ],
-    "recipient": 2000,
-  },
 ]
 `;
 

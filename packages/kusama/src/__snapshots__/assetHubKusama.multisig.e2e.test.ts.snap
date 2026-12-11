@@ -140,7 +140,7 @@ exports[`AssetHubKusama Multisig > failure tests > creating a multisig with thre
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -165,7 +165,7 @@ exports[`AssetHubKusama Multisig > failure tests > execution with sender in sign
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -254,7 +254,7 @@ exports[`AssetHubKusama Multisig > failure tests > multisig creation with too ma
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
@@ -293,7 +293,7 @@ exports[`AssetHubKusama Multisig > failure tests > multisig execution with remai
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 500000000)",
         },
       },
     },
