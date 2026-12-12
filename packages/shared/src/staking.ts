@@ -709,6 +709,36 @@ async function setMinCommission<
 }
 
 /**
+ * Number of arguments `set_staking_configs` takes in the runtime under test.
+ *
+ * pallet-staking-async added a ninth, `chill_inactive_threshold`, which reached Asset Hub Polkadot
+ * in 2.6.0 and Asset Hub Kusama in 2.7.0. Runtimes older than those take eight.
+ */
+function setStakingConfigsArity(client: Client<any, any>): number {
+  return (client.api.tx.staking.setStakingConfigs as any).meta.args.length
+}
+
+/**
+ * Call `set_staking_configs` with the arity the runtime declares.
+ *
+ * `args` carries the eight fields every supported runtime has, and `chillInactiveThreshold` the
+ * ninth. Arguments the runtime does not declare are dropped, and ones it declares beyond those
+ * given are passed as `Noop`, so one shared suite serves runtimes from either side of the change.
+ */
+function setStakingConfigsWithArity(
+  client: Client<any, any>,
+  args: any[],
+  chillInactiveThreshold: any = { Noop: null },
+) {
+  const arity = setStakingConfigsArity(client)
+  const allArgs = [...args, chillInactiveThreshold]
+  while (allArgs.length < arity) {
+    allArgs.push({ Noop: null })
+  }
+  return (client.api.tx.staking.setStakingConfigs as any)(...allArgs.slice(0, arity))
+}
+
+/**
  * Test the setting of staking configuration parameters with `set_staking_configs`.
  *
  * This requires a `Root` origin.
@@ -719,17 +749,6 @@ async function setMinCommission<
  *
  *    2.1 The new global staking config values are checked.
  */
-
-/**
- * Call `set_staking_configs` with the arity the runtime declares. pallet-staking-async added
- * a ninth argument, `chill_inactive_threshold`, which reached Asset Hub Polkadot with 2.6.0;
- * Asset Hub Kusama still takes eight. The ninth argument defaults to `Noop` where accepted.
- */
-function setStakingConfigsWithArity(client: Client<any, any>, args: any[], ninth: any = { Noop: null }) {
-  const arity = (client.api.tx.staking.setStakingConfigs as any).meta.args.length
-  return (client.api.tx.staking.setStakingConfigs as any)(...(arity === 9 ? [...args, ninth] : args))
-}
-
 async function setStakingConfigsTest<
   TCustom extends Record<string, unknown> | undefined,
   TInitStorages extends Record<string, Record<string, any>> | undefined,
@@ -755,10 +774,12 @@ async function setStakingConfigsTest<
 
   const preAreNominatorsSlashable = (await client.api.query.staking.areNominatorsSlashable()).toPrimitive() as boolean
 
+  // The pallet requires `1 < chill_inactive_threshold <= HistoryDepth`, and that the weight of
+  // `chill_inactive` with a proof that long fits in one normal extrinsic. Values failing either
+  // bound are refused with `InvalidChillInactiveThreshold`, so this is the smallest accepted one.
+  const chillInactiveThreshold = 2
+
   const setStakingConfigsCall = (inc: number) => {
-    // The ninth field is weight-validated by the pallet: `chill_inactive(threshold)` must fit
-    // in an extrinsic, so large values are refused. 2 is the smallest valid value; the
-    // round-trip assertions below cover the original eight fields only.
     return setStakingConfigsWithArity(
       client,
       [
@@ -771,7 +792,7 @@ async function setStakingConfigsTest<
         { Set: preMaxStakedRewards + inc },
         { Set: !preAreNominatorsSlashable },
       ],
-      { Set: 2 },
+      { Set: chillInactiveThreshold },
     )
   }
 
@@ -851,6 +872,15 @@ async function setStakingConfigsTest<
   expect(postMinCommission).toBe(preMinCommission + inc)
   expect(postMaxStakedRewards).toBe(preMaxStakedRewards + inc)
   expect(postAreNominatorsSlashable).toBe(!preAreNominatorsSlashable)
+
+  // Runtimes older than the ninth argument drop it, and store nothing to check. Where it is
+  // accepted, the value set above must round-trip: the storage item has no default, and reads
+  // `null` until `set_staking_configs` writes it.
+  if (setStakingConfigsArity(client) >= 9) {
+    const postChillInactiveThreshold = await client.api.query.staking.chillInactiveThreshold()
+
+    expect(postChillInactiveThreshold.toPrimitive()).toBe(chillInactiveThreshold)
+  }
 }
 
 /**
