@@ -98,6 +98,16 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > alice de
 ]
 `;
 
+exports[`Polkadot Registrar > pallet registrar - deregister functions > alice deregister refund event 1`] = `
+[
+  {
+    "data": {},
+    "method": "Deregistered",
+    "section": "registrar",
+  },
+]
+`;
+
 exports[`Polkadot Registrar > pallet registrar - deregister functions > bob para deregister failed event 1`] = `
 [
   {

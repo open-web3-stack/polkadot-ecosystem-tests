@@ -140,7 +140,7 @@ exports[`BridgeHubPolkadot Multisig > failure tests > creating a multisig with t
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -165,7 +165,7 @@ exports[`BridgeHubPolkadot Multisig > failure tests > execution with sender in s
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -254,7 +254,7 @@ exports[`BridgeHubPolkadot Multisig > failure tests > multisig creation with too
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -293,7 +293,7 @@ exports[`BridgeHubPolkadot Multisig > failure tests > multisig execution with re
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 2000000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
