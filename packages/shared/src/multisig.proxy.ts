@@ -498,7 +498,15 @@ async function multisigWithPureProxyMultisigTest<
 
   // 3. The pure proxy is bound to a secondary 2-of-3 multisig with Charlie, Dave and Eve as signatories.
   const proxyTx = client.api.tx.proxy.proxy(pureProxyAddress, null, primaryMultiLastTx)
-  const secondaryMaxWeight = { refTime: 7000000000, proofSize: 3000000 } // Conservative weight limit
+  // The outer multisig requires `max_weight` to cover the declared weight of the call it
+  // executes. That call wraps another `as_multi`, whose declared weight depends on the runtime:
+  // since the patched pallet-multisig in runtimes 2.7.1, it includes the cost of the longest
+  // call a block can hold. A fixed limit goes stale, so read the declared weight instead.
+  const proxyCallWeight = (await proxyTx.paymentInfo(charlie.address)).weight
+  const secondaryMaxWeight = {
+    refTime: proxyCallWeight.refTime.toBigInt(),
+    proofSize: proxyCallWeight.proofSize.toBigInt(),
+  }
 
   // Charlie is the first approver of the secondary multisig.
   otherSignatories = sortAddressesByBytes([dave.address, eve.address], client.config.properties.addressEncoding)
