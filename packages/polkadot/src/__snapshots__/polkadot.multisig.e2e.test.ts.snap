@@ -139,8 +139,8 @@ exports[`Polkadot Multisig > failure tests > creating a multisig with threshold 
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 1000000)",
-          "refTime": "(rounded 2000000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -164,8 +164,8 @@ exports[`Polkadot Multisig > failure tests > execution with sender in signatorie
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 1000000)",
-          "refTime": "(rounded 2000000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -253,8 +253,8 @@ exports[`Polkadot Multisig > failure tests > multisig creation with too many sig
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 1000000)",
-          "refTime": "(rounded 2000000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -292,8 +292,8 @@ exports[`Polkadot Multisig > failure tests > multisig execution with remaining s
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 1000000)",
-          "refTime": "(rounded 2000000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
