@@ -146,6 +146,44 @@ exports[`Kusama Coretime Broker > admin calls > force-reserve a workload > event
 ]
 `;
 
+exports[`Kusama Coretime Broker > admin calls > force-transfer a region > events after force transfer of ownerless region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": null,
+      "owner": "EvvS4HELEC1nxVHsjYUsPvypd2kXeu78AguyiSN7kV2pTnk",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > admin calls > force-transfer a region > events after force transfer via XCM 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": "D8ew585BL5H1ALhn4kmJoxhgqcgKDZLPc6xunJNv4mmrBns",
+      "owner": "EvvS4HELEC1nxVHsjYUsPvypd2kXeu78AguyiSN7kV2pTnk",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > admin calls > notify core count > events after core count is processed 1`] = `
 [
   {

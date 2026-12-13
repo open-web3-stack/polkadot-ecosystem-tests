@@ -146,6 +146,44 @@ exports[`Polkadot Coretime Broker > admin calls > force-reserve a workload > eve
 ]
 `;
 
+exports[`Polkadot Coretime Broker > admin calls > force-transfer a region > events after force transfer of ownerless region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": null,
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > force-transfer a region > events after force transfer via XCM 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
 exports[`Polkadot Coretime Broker > admin calls > notify core count > events after core count is processed 1`] = `
 [
   {
