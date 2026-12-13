@@ -1137,14 +1137,114 @@ async function removePotentialRenewalTest(relayClient: Client<any, any>, coretim
 /**
  * Test `force_transfer`.
  *
- * 1. purchase a region as Alice
- * 2. dispatch `force_transfer` of the region to Bob as `Root`, and check
+ * 1. write a region owned by Alice, and a region with no owner, into `Regions`
+ * 2. dispatch `force_transfer` of Alice's region to Bob as `Root`, and check
  *    `Transferred { regionId, duration, oldOwner, owner }`
- * 3. check that Bob owns the region
- * 4. dry-run `force_transfer` as `Root` for an unknown region, and check `UnknownRegion`
+ * 3. check that Bob owns the region, and that its end and price paid are unchanged
+ * 4. dispatch `force_transfer` of the ownerless region to Bob as `Root`, and check `Transferred` with no old
+ *    owner
+ * 5. dry-run `force_transfer` as `Root` for an unknown region, and check `UnknownRegion`
  */
-async function forceTransferTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+  const bob = testAccounts.bob
+
+  // `force_transfer` only reads and writes the `Regions` entry, so the regions are written directly; buying a
+  // region is covered by the market tests. Fixed values keep the snapshots stable. The core index is above the
+  // live core count and the timeslices are far past the live one, so nothing else on chain touches the regions.
+  const duration = 5040
+  const paid = 10_000_000_000n
+  const ownedRegionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const ownedRegion = { end: ownedRegionId.begin + duration, owner: alice.address, paid }
+  // A region with no owner is what remains after the region is burned, as by an XCM reserve transfer.
+  // `force_transfer` is the way to recover it.
+  const ownerlessRegionId = { begin: 1_000_000, core: 998, mask: FULL_CORE_MASK }
+  const ownerlessRegion = { end: ownerlessRegionId.begin + duration, owner: null, paid }
+  const unknownRegionId = { begin: 1_000_000, core: 997, mask: FULL_CORE_MASK }
+
+  /// 1. write a region owned by Alice, and a region with no owner, into `Regions`
+
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [
+        [[ownedRegionId], ownedRegion],
+        [[ownerlessRegionId], ownerlessRegion],
+      ],
+    },
+  })
+
+  const ownedBefore = await api.query.broker.regions(ownedRegionId)
+  assert(ownedBefore.isSome, '`Regions` should hold the region owned by Alice')
+  expect(ownedBefore.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  const ownerlessBefore = await api.query.broker.regions(ownerlessRegionId)
+  assert(ownerlessBefore.isSome, '`Regions` should hold the region with no owner')
+  expect(ownerlessBefore.unwrap().owner.isNone).toBe(true)
+  expect((await api.query.broker.regions(unknownRegionId)).isNone).toBe(true)
+
+  /// 2. dispatch `force_transfer` of Alice's region to Bob as `Root`, and check
+  ///    `Transferred { regionId, duration, oldOwner, owner }`
+
+  const forceTransferTx = api.tx.broker.forceTransfer(ownedRegionId, bob.address)
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, forceTransferTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  await checkSystemEvents(coretimeClient, 'broker').toMatchSnapshot('events after force transfer via XCM')
+
+  let events = await api.query.system.events()
+  let transferredEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Transferred')
+  expect(transferredEvents.length, '`force_transfer` should emit one `Transferred`').toBe(1)
+  const transferred = transferredEvents[0].event
+  assert(api.events.broker.Transferred.is(transferred))
+  expect(transferred.data.regionId.toJSON()).toEqual(ownedRegionId)
+  expect(transferred.data.duration.toNumber()).toBe(duration)
+  expect(transferred.data.oldOwner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(transferred.data.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  /// 3. check that Bob owns the region, and that its end and price paid are unchanged
+
+  const ownedAfter = (await api.query.broker.regions(ownedRegionId)).unwrap()
+  expect(ownedAfter.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+  expect(ownedAfter.end.toNumber()).toBe(ownedRegion.end)
+  expect(ownedAfter.paid.unwrap().toBigInt()).toBe(paid)
+
+  /// 4. dispatch `force_transfer` of the ownerless region to Bob as `Root`, and check `Transferred` with no old
+  ///    owner
+
+  const recoverTx = api.tx.broker.forceTransfer(ownerlessRegionId, bob.address)
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, recoverTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  await checkSystemEvents(coretimeClient, 'broker').toMatchSnapshot('events after force transfer of ownerless region')
+
+  events = await api.query.system.events()
+  transferredEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Transferred')
+  expect(transferredEvents.length, '`force_transfer` should emit one `Transferred`').toBe(1)
+  const recovered = transferredEvents[0].event
+  assert(api.events.broker.Transferred.is(recovered))
+  expect(recovered.data.regionId.toJSON()).toEqual(ownerlessRegionId)
+  expect(recovered.data.duration.toNumber()).toBe(duration)
+  expect(recovered.data.oldOwner.isNone).toBe(true)
+  expect(recovered.data.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  const ownerlessAfter = (await api.query.broker.regions(ownerlessRegionId)).unwrap()
+  expect(ownerlessAfter.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  /// 5. dry-run `force_transfer` as `Root` for an unknown region, and check `UnknownRegion`
+
+  const unknownResult = await dryRunAsRoot(coretimeClient, api.tx.broker.forceTransfer(unknownRegionId, bob.address))
+  assert(unknownResult.isOk, 'dry run API call should succeed')
+
+  const unknownExecution = unknownResult.asOk.executionResult
+  assert(unknownExecution.isErr, '`force_transfer` of an unknown region should fail')
+  const unknownError = unknownExecution.asErr.error
+  assert(unknownError.isModule)
+  expect(api.errors.broker.UnknownRegion.is(unknownError.asModule)).toBe(true)
 }
 
 /// -------
@@ -1528,7 +1628,6 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'force-transfer a region',
             testFn: async () => await forceTransferTest(relayClient, coretimeClient),
-            flags: notImplemented,
           },
         ],
       },
