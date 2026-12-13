@@ -1289,7 +1289,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   await relayClient.dev.newBlock()
   await coretimeClient.dev.newBlock()
 
-  const events = await api.query.system.events()
+  let events = await api.query.system.events()
   const salesStartedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'SalesStarted')
   expect(salesStartedEvents.length, '`start_sales` should emit one `SalesStarted`').toBe(1)
   const saleInitializedEvents = events.filter(
@@ -1366,6 +1366,11 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
     .redact({ redactKeys: /begin/ })
     .toMatchSnapshot('events when Alice purchases a region')
 
+  events = await api.query.system.events()
+  const purchasedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Purchased')
+  expect(purchasedEvents.length, '`purchase` should emit one `Purchased`').toBe(1)
+  const purchased = purchasedEvents[0].event
+  assert(api.events.broker.Purchased.is(purchased))
   // The first core on sale goes to the first buyer, for the whole region on sale.
   const regionId = { begin: saleRecord.regionBegin, core: saleRecord.firstCore, mask: FULL_CORE_MASK }
   const duration = saleRecord.regionEnd - saleRecord.regionBegin
@@ -1405,6 +1410,15 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   await checkEvents(soldOutEvents, { section: 'system', method: 'ExtrinsicFailed' })
     .redact({ number: 1 })
     .toMatchSnapshot('events when purchase from a sold out sale fails')
+
+  events = await api.query.system.events()
+  const [soldOutFailure] = events.filter(
+    ({ event }) => event.section === 'system' && event.method === 'ExtrinsicFailed',
+  )
+  assert(api.events.system.ExtrinsicFailed.is(soldOutFailure.event))
+  const soldOutError = soldOutFailure.event.data.dispatchError
+  assert(soldOutError.isModule)
+  expect(api.errors.broker.SoldOut.is(soldOutError.asModule)).toBe(true)
 }
 
 /**
