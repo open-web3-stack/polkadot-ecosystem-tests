@@ -146,6 +146,18 @@ exports[`Kusama Coretime Broker > admin calls > force-reserve a workload > event
 ]
 `;
 
+exports[`Kusama Coretime Broker > admin calls > notify core count > events after core count is processed 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 250,
+    },
+    "method": "CoreCountChanged",
+    "section": "broker",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > admin calls > notify revenue > events after repeated revenue is processed 1`] = `
 [
   {

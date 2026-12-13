@@ -146,6 +146,18 @@ exports[`Polkadot Coretime Broker > admin calls > force-reserve a workload > eve
 ]
 `;
 
+exports[`Polkadot Coretime Broker > admin calls > notify core count > events after core count is processed 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 250,
+    },
+    "method": "CoreCountChanged",
+    "section": "broker",
+  },
+]
+`;
+
 exports[`Polkadot Coretime Broker > admin calls > notify revenue > events after repeated revenue is processed 1`] = `
 [
   {
