@@ -36,6 +36,7 @@ import { encodeAddress } from '@polkadot/util-crypto'
 import { assert, expect } from 'vitest'
 
 import {
+  checkEvents,
   checkSystemEvents,
   createXcmTransactSend,
   scheduleInlineCallWithOrigin,
@@ -1254,16 +1255,156 @@ async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: 
 /**
  * Test a full sale lifecycle, from the start of sales to a purchase.
  *
- * 1. dispatch `start_sales` as `Root`, and check `SalesStarted` and `SaleInitialized`
- * 2. purchase before the sale starts, and check `TooEarly`
- * 3. move the relay block number past the end of the lead-in, so the price equals the end price
- * 4. purchase with a price limit below the price, and check `Overpriced`
+ * 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, dispatch `start_sales` as `Root`, and check
+ *    `SalesStarted` and `SaleInitialized`
+ * 2. purchase as Alice before the sale starts, and check `TooEarly`
+ * 3. move the sale's start back by more than its lead-in, so the sale is open and the price equals the end price
+ * 4. purchase as Alice with a price limit below the price, and check `Overpriced`
  * 5. purchase as Alice, and check `Purchased { who, regionId, price, duration }`
  * 6. check that Alice's balance fell by `price`, she owns the region, and `SaleInfo.coresSold` rose by one
  * 7. set `coresSold` to `coresOffered`, purchase again, and check `SoldOut`
  */
-async function saleLifecycleTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+
+  /// 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, dispatch `start_sales` as `Root`, and check
+  ///    `SalesStarted` and `SaleInitialized`
+
+  // With these cleared, the sale rotation in `start_sales` neither renews nor reassigns any core, so every
+  // core past the reservations is offered and none is sold yet. `start_sales` itself is checked in its own
+  // test.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Leases: [],
+      AutoRenewals: [],
+      ForceReservations: [],
+    },
+  })
+
+  const startSalesTx = api.tx.broker.startSales(1_000_000_000_000n, 5)
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, startSalesTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  const events = await api.query.system.events()
+  const salesStartedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'SalesStarted')
+  expect(salesStartedEvents.length, '`start_sales` should emit one `SalesStarted`').toBe(1)
+  const saleInitializedEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'SaleInitialized',
+  )
+  expect(saleInitializedEvents.length, '`start_sales` should emit one `SaleInitialized`').toBe(1)
+
+  const saleInfo = (await api.query.broker.saleInfo()).unwrap()
+  expect(saleInfo.coresSold.toNumber()).toBe(0)
+  expect(saleInfo.coresOffered.toNumber()).toBeGreaterThan(0)
+  const endPrice = saleInfo.endPrice.toBigInt()
+
+  // Alice pays the end price, so she is given enough for that and some to spare.
+  await coretimeClient.dev.setStorage({
+    System: {
+      account: [[[alice.address], { providers: 1, data: { free: (endPrice * 10n + 10n ** 13n).toString() } }]],
+    },
+  })
+
+  /// 2. purchase as Alice before the sale starts, and check `TooEarly`
+
+  // `start_sales` opens the sale an interlude after the current relay block, so it has not opened yet.
+  const tooEarlyEvents = await sendTransaction(api.tx.broker.purchase(endPrice).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(tooEarlyEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when purchase before the sale opens fails')
+
+  /// 3. move the sale's start back by more than its lead-in, so the sale is open and the price equals the end price
+
+  // The broker reads the relay block number from the parachain's validation data. Waiting out the interlude
+  // and lead-in would take weeks of relay blocks, so `SaleInfo.saleStart` is moved back instead. Past the
+  // lead-in, the price is the end price.
+  const relayBlockNumber = ((await api.query.parachainSystem.lastRelayChainBlockNumber()) as u32).toNumber()
+  const saleStart = relayBlockNumber - saleInfo.leadinLength.toNumber() - 1
+  const saleRecord = {
+    saleStart,
+    leadinLength: saleInfo.leadinLength.toNumber(),
+    endPrice: endPrice.toString(),
+    selloutPrice: saleInfo.selloutPrice.isSome ? saleInfo.selloutPrice.unwrap().toBigInt().toString() : null,
+    regionBegin: saleInfo.regionBegin.toNumber(),
+    regionEnd: saleInfo.regionEnd.toNumber(),
+    idealCoresSold: saleInfo.idealCoresSold.toNumber(),
+    coresOffered: saleInfo.coresOffered.toNumber(),
+    firstCore: saleInfo.firstCore.toNumber(),
+    coresSold: 0,
+  }
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      SaleInfo: saleRecord,
+    },
+  })
+  expect((await api.query.broker.saleInfo()).unwrap().saleStart.toNumber()).toBe(saleStart)
+
+  /// 4. purchase as Alice with a price limit below the price, and check `Overpriced`
+
+  const overpricedEvents = await sendTransaction(api.tx.broker.purchase(endPrice - 1n).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(overpricedEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when purchase below the price fails')
+
+  /// 5. purchase as Alice, and check `Purchased { who, regionId, price, duration }`
+
+  const aliceFreeBefore = (await api.query.system.account(alice.address)).data.free.toBigInt()
+
+  const purchaseEvents = await sendTransaction(api.tx.broker.purchase(endPrice).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  // The region begins at a timeslice derived from the relay block number.
+  await checkEvents(purchaseEvents, 'broker')
+    .redact({ redactKeys: /begin/ })
+    .toMatchSnapshot('events when Alice purchases a region')
+
+  // The first core on sale goes to the first buyer, for the whole region on sale.
+  const regionId = { begin: saleRecord.regionBegin, core: saleRecord.firstCore, mask: FULL_CORE_MASK }
+  const duration = saleRecord.regionEnd - saleRecord.regionBegin
+  expect(purchased.data.who.toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(purchased.data.regionId.toJSON()).toEqual(regionId)
+  expect(purchased.data.price.toBigInt()).toBe(endPrice)
+  expect(purchased.data.duration.toNumber()).toBe(duration)
+
+  /// 6. check that Alice's balance fell by `price`, she owns the region, and `SaleInfo.coresSold` rose by one
+
+  // A successful `purchase` does not pay fees, so only the price leaves Alice's balance.
+  const aliceFreeAfter = (await api.query.system.account(alice.address)).data.free.toBigInt()
+  expect(aliceFreeBefore - aliceFreeAfter).toBe(endPrice)
+
+  const region = await api.query.broker.regions(regionId)
+  assert(region.isSome, '`Regions` should hold the purchased region')
+  expect(region.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(region.unwrap().end.toNumber()).toBe(saleRecord.regionEnd)
+  expect(region.unwrap().paid.unwrap().toBigInt()).toBe(endPrice)
+
+  const saleInfoAfterPurchase = (await api.query.broker.saleInfo()).unwrap()
+  expect(saleInfoAfterPurchase.coresSold.toNumber()).toBe(1)
+
+  /// 7. set `coresSold` to `coresOffered`, purchase again, and check `SoldOut`
+
+  // Selling every offered core through `purchase` would take one block per core, so the count is written
+  // directly.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      SaleInfo: { ...saleRecord, coresSold: saleRecord.coresOffered },
+    },
+  })
+
+  const soldOutEvents = await sendTransaction(api.tx.broker.purchase(endPrice).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(soldOutEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when purchase from a sold out sale fails')
 }
 
 /**
@@ -1639,7 +1780,6 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'full sale lifecycle, from start of sales to purchase',
             testFn: async () => await saleLifecycleTest(relayClient, coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
