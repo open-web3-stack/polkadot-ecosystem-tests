@@ -591,3 +591,72 @@ exports[`Polkadot Coretime Broker > market > renew a core > events when renewing
   },
 ]
 `;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when Alice transfers a region to Bob 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when Charlie transfers a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when transferring an unknown region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
