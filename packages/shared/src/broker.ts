@@ -1634,15 +1634,105 @@ async function transferTest(coretimeClient: Client<any, any>) {
 /**
  * Test `partition`.
  *
- * 1. purchase a region as Alice
- * 2. partition it at its midpoint, and check `Partitioned { oldRegionId, newRegionIds }`
- * 3. check that both new regions exist and the old one is gone
- * 4. partition at or before the region's start, and check `PivotTooEarly`
- * 5. partition at or after the region's end, and check `PivotTooLate`
- * 6. partition as Charlie, and check `NotOwner`
+ * 1. write a region owned by Alice into `Regions`, and fund Alice and Charlie
+ * 2. partition it as Alice at half its length, and check `Partitioned { oldRegionId, newRegionIds }`
+ * 3. check that the first part keeps the region's ID and ends at the pivot, that the second part begins at the
+ *    pivot and ends where the region did, that Alice owns both, and that neither records a price paid
+ * 4. partition the first part as Alice at offset 0, and check `PivotTooEarly`
+ * 5. partition the first part as Alice at an offset that reaches its end, and check `PivotTooLate`
+ * 6. partition the first part as Charlie, who does not own it, and check `NotOwner`
  */
-async function partitionTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function partitionTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+  const charlie = testAccounts.charlie
+
+  // `partition` only reads and writes `Regions` (and the pool, for a pooled region), so the region is written
+  // directly; buying a region is covered by the sale lifecycle test.
+  const duration = 5040
+  const paid = 10_000_000_000n
+  const regionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const region = { end: regionId.begin + duration, owner: alice.address, paid }
+  // `partition` takes the pivot as an offset from the region's start.
+  const pivotOffset = duration / 2
+  const pivot = regionId.begin + pivotOffset
+  const secondRegionId = { ...regionId, begin: pivot }
+
+  // 1. write a region owned by Alice into `Regions`, and fund Alice and Charlie
+
+  // `partition` pays fees, so both senders need funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [[[regionId], region]],
+    },
+    System: {
+      account: [
+        [[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  const regionBefore = await api.query.broker.regions(regionId)
+  assert(regionBefore.isSome, '`Regions` should hold the region owned by Alice')
+  expect(regionBefore.unwrap().end.toNumber()).toBe(region.end)
+  expect((await api.query.broker.regions(secondRegionId)).isNone).toBe(true)
+
+  // 2. partition it as Alice at half its length, and check `Partitioned { oldRegionId, newRegionIds }`
+  const partitionEvents = await sendTransaction(api.tx.broker.partition(regionId, pivotOffset).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(partitionEvents, 'broker').toMatchSnapshot('events when Alice partitions a region')
+
+  const events = await api.query.system.events()
+  const partitionedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Partitioned')
+  expect(partitionedEvents.length, '`partition` should emit one `Partitioned`').toBe(1)
+  const partitioned = partitionedEvents[0].event
+  assert(api.events.broker.Partitioned.is(partitioned))
+  expect(partitioned.data.oldRegionId.toJSON()).toEqual(regionId)
+  expect(partitioned.data.newRegionIds.toJSON()).toEqual([regionId, secondRegionId])
+
+  // 3. check that the first part keeps the region's ID and ends at the pivot, that the second part begins at the
+  //    pivot and ends where the region did, that Alice owns both, and that neither records a price paid
+
+  // A partitioned region can no longer be renewed, so its price paid is cleared.
+  const firstPart = (await api.query.broker.regions(regionId)).unwrap()
+  expect(firstPart.end.toNumber()).toBe(pivot)
+  expect(firstPart.owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(firstPart.paid.isNone).toBe(true)
+
+  const secondPart = await api.query.broker.regions(secondRegionId)
+  assert(secondPart.isSome, '`Regions` should hold the second part, beginning at the pivot')
+  expect(secondPart.unwrap().end.toNumber()).toBe(region.end)
+  expect(secondPart.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(secondPart.unwrap().paid.isNone).toBe(true)
+
+  // 4. partition the first part as Alice at offset 0, and check `PivotTooEarly`
+  const tooEarlyEvents = await sendTransaction(api.tx.broker.partition(regionId, 0).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(tooEarlyEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when partitioning at the region start fails')
+
+  // 5. partition the first part as Alice at an offset that reaches its end, and check `PivotTooLate`
+
+  // The first part now ends at the pivot, so the original pivot offset reaches its end.
+  const tooLateEvents = await sendTransaction(api.tx.broker.partition(regionId, pivotOffset).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(tooLateEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when partitioning at the region end fails')
+
+  // 6. partition the first part as Charlie, who does not own it, and check `NotOwner`
+  const notOwnerEvents = await sendTransaction(api.tx.broker.partition(regionId, pivotOffset / 2).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notOwnerEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Charlie partitions a region Charlie does not own')
 }
 
 /**
@@ -1991,8 +2081,7 @@ export function baseBrokerE2ETests<
           {
             kind: 'test',
             label: 'partition a region',
-            testFn: async () => await partitionTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await partitionTest(coretimeClient),
           },
           ...(brokerCfg.interlace === 'enabled'
             ? [
