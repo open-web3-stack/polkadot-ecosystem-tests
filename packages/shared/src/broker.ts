@@ -1546,14 +1546,89 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
 /**
  * Test `transfer`.
  *
- * 1. purchase a region as Alice
- * 2. transfer it to Bob, and check `Transferred { regionId, duration, oldOwner, owner }`
- * 3. check that Bob owns the region
- * 4. transfer it as Charlie, and check `NotOwner`
- * 5. transfer an unknown region, and check `UnknownRegion`
+ * 1. write a region owned by Alice into `Regions`, and fund Alice and Charlie
+ * 2. transfer the region to Bob as Alice, and check `Transferred { regionId, duration, oldOwner, owner }`
+ * 3. check that Bob owns the region, and that its end and price paid are unchanged
+ * 4. transfer the region as Charlie, who does not own it, and check `NotOwner`
+ * 5. transfer an unknown region as Alice, and check `UnknownRegion`
  */
-async function transferTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function transferTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+  const bob = testAccounts.bob
+  const charlie = testAccounts.charlie
+
+  // `transfer` only reads and writes the `Regions` entry, so the region is written directly; buying a region is
+  // covered by the sale lifecycle test. Fixed values keep the snapshots stable. The core index is above the live
+  // core count and the timeslices are far past the live one, so nothing else on chain touches the region.
+  const duration = 5040
+  const paid = 10_000_000_000n
+  const regionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const region = { end: regionId.begin + duration, owner: alice.address, paid }
+  const unknownRegionId = { begin: 1_000_000, core: 997, mask: FULL_CORE_MASK }
+
+  // 1. write a region owned by Alice into `Regions`, and fund Alice and Charlie
+
+  // `transfer` pays fees, so both senders need funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [[[regionId], region]],
+    },
+    System: {
+      account: [
+        [[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  const regionBefore = await api.query.broker.regions(regionId)
+  assert(regionBefore.isSome, '`Regions` should hold the region owned by Alice')
+  expect(regionBefore.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect((await api.query.broker.regions(unknownRegionId)).isNone).toBe(true)
+
+  // 2. transfer the region to Bob as Alice, and check `Transferred { regionId, duration, oldOwner, owner }`
+  const transferEvents = await sendTransaction(api.tx.broker.transfer(regionId, bob.address).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(transferEvents, 'broker').toMatchSnapshot('events when Alice transfers a region to Bob')
+
+  const events = await api.query.system.events()
+  const transferredEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Transferred')
+  expect(transferredEvents.length, '`transfer` should emit one `Transferred`').toBe(1)
+  const transferred = transferredEvents[0].event
+  assert(api.events.broker.Transferred.is(transferred))
+  expect(transferred.data.regionId.toJSON()).toEqual(regionId)
+  expect(transferred.data.duration.toNumber()).toBe(duration)
+  expect(transferred.data.oldOwner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(transferred.data.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  // 3. check that Bob owns the region, and that its end and price paid are unchanged
+  const regionAfter = (await api.query.broker.regions(regionId)).unwrap()
+  expect(regionAfter.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+  expect(regionAfter.end.toNumber()).toBe(region.end)
+  expect(regionAfter.paid.unwrap().toBigInt()).toBe(paid)
+
+  // 4. transfer the region as Charlie, who does not own it, and check `NotOwner`
+  const notOwnerEvents = await sendTransaction(api.tx.broker.transfer(regionId, charlie.address).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notOwnerEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Charlie transfers a region Charlie does not own')
+
+  // Bob still owns the region.
+  const regionAfterNotOwner = (await api.query.broker.regions(regionId)).unwrap()
+  expect(regionAfterNotOwner.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  // 5. transfer an unknown region as Alice, and check `UnknownRegion`
+  const unknownEvents = await sendTransaction(api.tx.broker.transfer(unknownRegionId, bob.address).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when transferring an unknown region fails')
 }
 
 /**
@@ -1911,8 +1986,7 @@ export function baseBrokerE2ETests<
           {
             kind: 'test',
             label: 'transfer a region',
-            testFn: async () => await transferTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await transferTest(coretimeClient),
           },
           {
             kind: 'test',
