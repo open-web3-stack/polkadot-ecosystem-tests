@@ -499,3 +499,95 @@ exports[`Polkadot Coretime Broker > market > full sale lifecycle, from start of 
   },
 ]
 `;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when Alice renews a core 1`] = `
+[
+  {
+    "data": {
+      "begin": "(redacted)",
+      "core": 11,
+      "duration": "(rounded 5000)",
+      "oldCore": "(rounded 1000)",
+      "price": 10000000000,
+      "who": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewed",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "begin": "(redacted)",
+      "core": 11,
+      "price": 1000000000000,
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewable",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when renewing a core with an incomplete workload fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x16000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when renewing a core with no potential renewal fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x0d000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
