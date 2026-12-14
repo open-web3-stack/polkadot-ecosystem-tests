@@ -129,27 +129,25 @@ async function dryRunAsRoot(
 async function configureTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
   const api = coretimeClient.api
 
-  /// 1. read the current broker configuration
-
+  // 1. read the current broker configuration
   const configBeforeOpt = await api.query.broker.configuration()
   assert(configBeforeOpt.isSome, 'broker configuration should be set on a live coretime chain')
   const configBefore = configBeforeOpt.unwrap()
 
-  /// 2. build a new configuration that differs from it only in `renewalBump`
+  // 2. build a new configuration that differs from it only in `renewalBump`
 
   // `renewalBump` is a `Perbill`; adding 1% keeps it valid and makes the change visible.
   const newRenewalBump = configBefore.renewalBump.toNumber() + 10_000_000
   const newConfig = { ...(configBefore.toJSON() as Record<string, unknown>), renewalBump: newRenewalBump }
 
-  /// 3. dispatch `configure` with the new configuration as `Root`, from the relay chain via XCM
-
+  // 3. dispatch `configure` with the new configuration as `Root`, from the relay chain via XCM
   const configureTx = api.tx.broker.configure(newConfig as any)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, configureTx.method.toHex())
 
   await relayClient.dev.newBlock()
   await coretimeClient.dev.newBlock()
 
-  /// 4. check that the coretime chain processed the XCM message from its parent
+  // 4. check that the coretime chain processed the XCM message from its parent
 
   // The message ID and weight depend on the encoded configuration, which follows live chain state.
   await checkSystemEvents(coretimeClient, 'messageQueue')
@@ -166,7 +164,7 @@ async function configureTest(relayClient: Client<any, any>, coretimeClient: Clie
   expect(processed.data.origin.toJSON()).toEqual({ parent: null })
   expect(processed.data.success.isTrue).toBe(true)
 
-  /// 5. check that the stored configuration equals the new one
+  // 5. check that the stored configuration equals the new one
 
   // `configure` emits no event, so the stored configuration is the only evidence that the `Transact`
   // dispatch succeeded.
@@ -174,8 +172,7 @@ async function configureTest(relayClient: Client<any, any>, coretimeClient: Clie
   expect(configAfter.renewalBump.toNumber()).toBe(newRenewalBump)
   expect(configAfter.toJSON()).toEqual(newConfig)
 
-  /// 6. dry-run `configure` as `Root` with a zero lead-in length, and check it fails with `InvalidConfig`
-
+  // 6. dry-run `configure` as `Root` with a zero lead-in length, and check it fails with `InvalidConfig`
   const invalidConfigureTx = api.tx.broker.configure({ ...newConfig, leadinLength: 0 } as any)
   const dryRunResult = await dryRunAsRoot(coretimeClient, invalidConfigureTx)
   assert(dryRunResult.isOk, 'dry run API call should succeed')
@@ -199,8 +196,7 @@ async function adminCallsRejectSignedOriginTest(coretimeClient: Client<any, any>
   const api = coretimeClient.api
   const alice = testAccounts.alice
 
-  /// 1. build each of the 14 calls guarded by `AdminOrigin`
-
+  // 1. build each of the 14 calls guarded by `AdminOrigin`
   const configuration = (await api.query.broker.configuration()).unwrap()
   const schedule = [{ mask: FULL_CORE_MASK, assignment: 'Pool' }]
   const regionId = { begin: 0, core: 0, mask: FULL_CORE_MASK }
@@ -222,15 +218,13 @@ async function adminCallsRejectSignedOriginTest(coretimeClient: Client<any, any>
     api.tx.broker.swapLeases(2000, 2001),
   ]
 
-  /// 2. submit them from Alice in a `utility.forceBatch`
-
+  // 2. submit them from Alice in a `utility.forceBatch`
   const forceBatchTx = api.tx.utility.forceBatch(adminCalls)
   await sendTransaction(forceBatchTx.signAsync(alice))
 
   await coretimeClient.dev.newBlock()
 
-  /// 3. check that each call failed with `BadOrigin`
-
+  // 3. check that each call failed with `BadOrigin`
   await checkSystemEvents(coretimeClient, 'utility').toMatchSnapshot('events of admin calls with a signed origin')
 
   const events = await api.query.system.events()
@@ -267,9 +261,8 @@ async function reserveUnreserveTest(relayClient: Client<any, any>, coretimeClien
   const reservationsBefore = await api.query.broker.reservations()
   const reservationCountBefore = reservationsBefore.length
 
-  /// 1. dispatch `reserve` with a whole-core workload for a task as `Root`, and check
-  ///    `ReservationMade { index, workload }`
-
+  // 1. dispatch `reserve` with a whole-core workload for a task as `Root`, and check
+  //    `ReservationMade { index, workload }`
   const reserveTx = api.tx.broker.reserve(workload)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, reserveTx.method.toHex())
 
@@ -293,14 +286,12 @@ async function reserveUnreserveTest(relayClient: Client<any, any>, coretimeClien
   expect(reservationMade.data.index.toNumber()).toBe(reservationCountBefore)
   expect(reservationMade.data.workload.toJSON()).toEqual(workloadJson)
 
-  /// 2. check that `Reservations` grew by one, with the workload last
-
+  // 2. check that `Reservations` grew by one, with the workload last
   const reservationsAfterReserve = await api.query.broker.reservations()
   expect(reservationsAfterReserve.length).toBe(reservationCountBefore + 1)
   expect(reservationsAfterReserve[reservationCountBefore].toJSON()).toEqual(workloadJson)
 
-  /// 3. dispatch `unreserve` for that index as `Root`, and check `ReservationCancelled { index, workload }`
-
+  // 3. dispatch `unreserve` for that index as `Root`, and check `ReservationCancelled { index, workload }`
   const unreserveTx = api.tx.broker.unreserve(reservationCountBefore)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, unreserveTx.method.toHex())
 
@@ -321,12 +312,11 @@ async function reserveUnreserveTest(relayClient: Client<any, any>, coretimeClien
   expect(reservationCancelled.data.index.toNumber()).toBe(reservationCountBefore)
   expect(reservationCancelled.data.workload.toJSON()).toEqual(workloadJson)
 
-  /// 4. check that `Reservations` is back to its original contents
-
+  // 4. check that `Reservations` is back to its original contents
   const reservationsAfterUnreserve = await api.query.broker.reservations()
   expect(reservationsAfterUnreserve.toJSON()).toEqual(reservationsBefore.toJSON())
 
-  /// 5. dry-run `unreserve` as `Root` with an index past the end, and check `UnknownReservation`
+  // 5. dry-run `unreserve` as `Root` with an index past the end, and check `UnknownReservation`
 
   // After step 3, the highest valid index is `reservationCountBefore - 1`.
   const unknownUnreserveResult = await dryRunAsRoot(coretimeClient, api.tx.broker.unreserve(reservationCountBefore))
@@ -338,7 +328,7 @@ async function reserveUnreserveTest(relayClient: Client<any, any>, coretimeClien
   assert(unknownUnreserveError.isModule)
   expect(api.errors.broker.UnknownReservation.is(unknownUnreserveError.asModule)).toBe(true)
 
-  /// 6. fill `Reservations` to `MaxReservedCores`, dry-run `reserve` as `Root`, and check `TooManyReservations`
+  // 6. fill `Reservations` to `MaxReservedCores`, dry-run `reserve` as `Root`, and check `TooManyReservations`
 
   // Reaching the limit through `reserve` would take one XCM round trip per reservation, so the list is
   // written directly.
@@ -394,9 +384,8 @@ async function forceReserveTest(relayClient: Client<any, any>, coretimeClient: C
   const forceReservationsBefore = (await api.query.broker.forceReservations()) as Vec<Vec<PalletBrokerScheduleItem>>
   const forceReservationCountBefore = forceReservationsBefore.length
 
-  /// 1. dispatch `force_reserve` with a whole-core workload for a task and a core as `Root`, and check
-  ///    `ReservationMade { index, workload }`
-
+  // 1. dispatch `force_reserve` with a whole-core workload for a task and a core as `Root`, and check
+  //    `ReservationMade { index, workload }`
   const forceReserveTx = api.tx.broker.forceReserve(workload, core)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, forceReserveTx.method.toHex())
 
@@ -419,8 +408,7 @@ async function forceReserveTest(relayClient: Client<any, any>, coretimeClient: C
   expect(reservationMade.data.index.toNumber()).toBe(reservationCountBefore)
   expect(reservationMade.data.workload.toJSON()).toEqual(workloadJson)
 
-  /// 2. check that `Reservations` and `ForceReservations` each grew by one, with the workload last
-
+  // 2. check that `Reservations` and `ForceReservations` each grew by one, with the workload last
   const reservationsAfter = await api.query.broker.reservations()
   expect(reservationsAfter.length).toBe(reservationCountBefore + 1)
   expect(reservationsAfter[reservationCountBefore].toJSON()).toEqual(workloadJson)
@@ -429,7 +417,7 @@ async function forceReserveTest(relayClient: Client<any, any>, coretimeClient: C
   expect(forceReservationsAfter.length).toBe(forceReservationCountBefore + 1)
   expect(forceReservationsAfter[forceReservationCountBefore].toJSON()).toEqual(workloadJson)
 
-  /// 3. check that `Workplan` holds the workload for that core at the timeslice after the last committed one
+  // 3. check that `Workplan` holds the workload for that core at the timeslice after the last committed one
 
   // The broker's tick runs in its `on_initialize`. The relay's message only enters the message queue with
   // the parachain inherent, after `on_initialize`, and the message queue runs it in its own `on_idle`. So
@@ -444,8 +432,8 @@ async function forceReserveTest(relayClient: Client<any, any>, coretimeClient: C
   assert(workplan.isSome, '`Workplan` should hold an entry for the core at the next timeslice')
   expect(workplan.unwrap().toJSON()).toEqual(workloadJson)
 
-  /// 4. fill `ForceReservations` to `MaxReservedCores`, dry-run `force_reserve` as `Root`, and check
-  ///    `TooManyReservations`
+  // 4. fill `ForceReservations` to `MaxReservedCores`, dry-run `force_reserve` as `Root`, and check
+  //    `TooManyReservations`
 
   // `Reservations` still has room, so the error comes from the push to `ForceReservations`, which shares
   // the `MaxReservedCores` bound. The call is transactional, so the reservation made before the push is
@@ -470,8 +458,7 @@ async function forceReserveTest(relayClient: Client<any, any>, coretimeClient: C
   assert(tooManyError.isModule)
   expect(api.errors.broker.TooManyReservations.is(tooManyError.asModule)).toBe(true)
 
-  /// 5. remove `SaleInfo` from storage, dry-run `force_reserve` as `Root`, and check `NoSales`
-
+  // 5. remove `SaleInfo` from storage, dry-run `force_reserve` as `Root`, and check `NoSales`
   await coretimeClient.dev.setStorage({
     Broker: {
       SaleInfo: null,
@@ -523,8 +510,8 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   const maxLeasedCores = api.consts.broker.maxLeasedCores.toNumber()
   assert(leaseCountBefore + 2 <= maxLeasedCores, '`Leases` should have room for two more leases')
 
-  /// 1. dispatch `set_lease` for two tasks with different `until` timeslices as `Root`, and check
-  ///    `Leased { task, until }` for each
+  // 1. dispatch `set_lease` for two tasks with different `until` timeslices as `Root`, and check
+  //    `Leased { task, until }` for each
 
   // Both calls go in one `batch_all`, so one XCM round trip sets both leases.
   const setLeasesTx = api.tx.utility.batchAll([
@@ -555,16 +542,14 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   expect(leasedB.data.task.toNumber()).toBe(taskB)
   expect(leasedB.data.until.toNumber()).toBe(untilB)
 
-  /// 2. check that `Leases` grew by two, with both leases last
-
+  // 2. check that `Leases` grew by two, with both leases last
   const leasesAfterSet = await api.query.broker.leases()
   expect(leasesAfterSet.length).toBe(leaseCountBefore + 2)
   expect(leasesAfterSet[leaseCountBefore].toJSON()).toEqual({ until: untilA, task: taskA })
   expect(leasesAfterSet[leaseCountBefore + 1].toJSON()).toEqual({ until: untilB, task: taskB })
 
-  /// 3. dispatch `swap_leases` for the two tasks as `Root`, and check that the tasks swapped their `until`
-  ///    timeslices in `Leases` (`swap_leases` emits no event)
-
+  // 3. dispatch `swap_leases` for the two tasks as `Root`, and check that the tasks swapped their `until`
+  //    timeslices in `Leases` (`swap_leases` emits no event)
   const swapLeasesTx = api.tx.broker.swapLeases(taskA, taskB)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, swapLeasesTx.method.toHex())
 
@@ -577,8 +562,7 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   expect(leasesAfterSwap[leaseCountBefore].toJSON()).toEqual({ until: untilA, task: taskB })
   expect(leasesAfterSwap[leaseCountBefore + 1].toJSON()).toEqual({ until: untilB, task: taskA })
 
-  /// 4. dispatch `remove_lease` for the first task as `Root`, and check `LeaseRemoved { task }`
-
+  // 4. dispatch `remove_lease` for the first task as `Root`, and check `LeaseRemoved { task }`
   const removeLeaseTx = api.tx.broker.removeLease(taskA)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, removeLeaseTx.method.toHex())
 
@@ -594,7 +578,7 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   assert(api.events.broker.LeaseRemoved.is(leaseRemoved))
   expect(leaseRemoved.data.task.toNumber()).toBe(taskA)
 
-  /// 5. check that `Leases` lost the first task's lease, and kept the second's
+  // 5. check that `Leases` lost the first task's lease, and kept the second's
 
   // After the swap, task A held the lease ending at `untilB`, which is the one removed.
   const leasesAfterRemove = await api.query.broker.leases()
@@ -602,7 +586,7 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   expect(leasesAfterRemove.some((lease) => lease.task.toNumber() === taskA)).toBe(false)
   expect(leasesAfterRemove[leaseCountBefore].toJSON()).toEqual({ until: untilA, task: taskB })
 
-  /// 6. dry-run `set_lease` as `Root` with an `until` before the current timeslice, and check `AlreadyExpired`
+  // 6. dry-run `set_lease` as `Root` with an `until` before the current timeslice, and check `AlreadyExpired`
 
   // Timeslice 0 is long past.
   const expiredResult = await dryRunAsRoot(coretimeClient, api.tx.broker.setLease(taskA, 0))
@@ -614,8 +598,7 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   assert(expiredError.isModule)
   expect(api.errors.broker.AlreadyExpired.is(expiredError.asModule)).toBe(true)
 
-  /// 7. dry-run `remove_lease` as `Root` for the removed task, and check `LeaseNotFound`
-
+  // 7. dry-run `remove_lease` as `Root` for the removed task, and check `LeaseNotFound`
   const notFoundResult = await dryRunAsRoot(coretimeClient, removeLeaseTx)
   assert(notFoundResult.isOk, 'dry run API call should succeed')
 
@@ -625,7 +608,7 @@ async function leasesTest(relayClient: Client<any, any>, coretimeClient: Client<
   assert(notFoundError.isModule)
   expect(api.errors.broker.LeaseNotFound.is(notFoundError.asModule)).toBe(true)
 
-  /// 8. fill `Leases` to `MaxLeasedCores`, dry-run `set_lease` as `Root`, and check `TooManyLeases`
+  // 8. fill `Leases` to `MaxLeasedCores`, dry-run `set_lease` as `Root`, and check `TooManyLeases`
 
   // Reaching the limit through `set_lease` would take many XCM round trips, so the list is written directly.
   await coretimeClient.dev.setStorage({
@@ -668,9 +651,8 @@ async function startSalesTest(relayClient: Client<any, any>, coretimeClient: Cli
   const config = (await api.query.broker.configuration()).unwrap()
   const regionLength = config.regionLength.toNumber()
 
-  /// 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, so the sale rotation that `start_sales` runs
-  ///    emits no lease, renewal or force-reservation events
-
+  // 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, so the sale rotation that `start_sales` runs
+  //    emits no lease, renewal or force-reservation events
   await coretimeClient.dev.setStorage({
     Broker: {
       Leases: [],
@@ -683,9 +665,8 @@ async function startSalesTest(relayClient: Client<any, any>, coretimeClient: Cli
   const reservationCount = (await api.query.broker.reservations()).length
   const coreCount = reservationCount + extraCores
 
-  /// 2. dispatch `start_sales` with an end price and extra cores as `Root`, and check
-  ///    `CoreCountRequested { coreCount }`, `SalesStarted { price, coreCount }` and `SaleInitialized`
-
+  // 2. dispatch `start_sales` with an end price and extra cores as `Root`, and check
+  //    `CoreCountRequested { coreCount }`, `SalesStarted { price, coreCount }` and `SaleInitialized`
   const startSalesTx = api.tx.broker.startSales(endPrice, extraCores)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, startSalesTx.method.toHex())
 
@@ -720,9 +701,8 @@ async function startSalesTest(relayClient: Client<any, any>, coretimeClient: Cli
   // The sale opens at the top of its lead-in, so its start price is at least its end price.
   expect(saleInitialized.data.startPrice.toBigInt()).toBeGreaterThanOrEqual(saleInitialized.data.endPrice.toBigInt())
 
-  /// 3. check that `SaleInfo` matches `SaleInitialized`, and that its region follows the bootstrap region
-  ///    `start_sales` builds from the next timeslice to commit
-
+  // 3. check that `SaleInfo` matches `SaleInitialized`, and that its region follows the bootstrap region
+  //    `start_sales` builds from the next timeslice to commit
   const saleInfo = (await api.query.broker.saleInfo()).unwrap()
   expect(saleInfo.saleStart.toNumber()).toBe(saleInitialized.data.saleStart.toNumber())
   expect(saleInfo.leadinLength.toNumber()).toBe(saleInitialized.data.leadinLength.toNumber())
@@ -741,7 +721,7 @@ async function startSalesTest(relayClient: Client<any, any>, coretimeClient: Cli
   const limitCoresOffered = config.limitCoresOffered.isSome ? config.limitCoresOffered.unwrap().toNumber() : Infinity
   expect(saleInfo.coresOffered.toNumber()).toBe(Math.min(limitCoresOffered, extraCores))
 
-  /// 4. check that `Status` was reset, with the core count from step 2
+  // 4. check that `Status` was reset, with the core count from step 2
 
   // `start_sales` sets the last committed timeslice to one before the bootstrap region, which begins one
   // region before the first sale's region.
@@ -751,8 +731,7 @@ async function startSalesTest(relayClient: Client<any, any>, coretimeClient: Cli
   expect(status.systemPoolSize.toNumber()).toBe(0)
   expect(status.lastCommittedTimeslice.toNumber()).toBe(saleInfo.regionBegin.toNumber() - regionLength - 1)
 
-  /// 5. remove `Configuration` from storage, dry-run `start_sales` as `Root`, and check `Uninitialized`
-
+  // 5. remove `Configuration` from storage, dry-run `start_sales` as `Root`, and check `Uninitialized`
   await coretimeClient.dev.setStorage({
     Broker: {
       Configuration: null,
@@ -787,9 +766,8 @@ async function notifyCoreCountTest(relayClient: Client<any, any>, coretimeClient
   const coreCountBefore = (await api.query.broker.status()).unwrap().coreCount.toNumber()
   assert(coreCountBefore !== coreCount, 'the new core count should differ from the live one')
 
-  /// 1. dispatch `notify_core_count` with a new count as `Root`, and check that `CoreCountInbox` holds the count,
-  ///    with no `CoreCountChanged` yet and `Status.coreCount` unchanged
-
+  // 1. dispatch `notify_core_count` with a new count as `Root`, and check that `CoreCountInbox` holds the count,
+  //    with no `CoreCountChanged` yet and `Status.coreCount` unchanged
   const notifyCoreCountTx = api.tx.broker.notifyCoreCount(coreCount)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, notifyCoreCountTx.method.toHex())
 
@@ -810,8 +788,7 @@ async function notifyCoreCountTest(relayClient: Client<any, any>, coretimeClient
   expect(earlyCoreCountChangedEvents.length, '`notify_core_count` itself should emit no event').toBe(0)
   expect((await api.query.broker.status()).unwrap().coreCount.toNumber()).toBe(coreCountBefore)
 
-  /// 2. build another coretime block, and check `CoreCountChanged { coreCount }`
-
+  // 2. build another coretime block, and check `CoreCountChanged { coreCount }`
   await coretimeClient.dev.newBlock()
 
   await checkSystemEvents(coretimeClient, 'broker').toMatchSnapshot('events after core count is processed')
@@ -825,8 +802,7 @@ async function notifyCoreCountTest(relayClient: Client<any, any>, coretimeClient
   assert(api.events.broker.CoreCountChanged.is(coreCountChanged))
   expect(coreCountChanged.data.coreCount.toNumber()).toBe(coreCount)
 
-  /// 3. check that `Status.coreCount` equals the count and `CoreCountInbox` is empty
-
+  // 3. check that `Status.coreCount` equals the count and `CoreCountInbox` is empty
   const status = (await api.query.broker.status()).unwrap()
   expect(status.coreCount.toNumber()).toBe(coreCount)
   expect((await api.query.broker.coreCountInbox()).isNone).toBe(true)
@@ -869,8 +845,8 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
     coretimeClient.config.properties.addressEncoding,
   )
 
-  /// 1. inject an `InstaPoolHistory` entry with equal system and private contributions at a timeslice, and fund
-  ///    the broker pallet account
+  // 1. inject an `InstaPoolHistory` entry with equal system and private contributions at a timeslice, and fund
+  //    the broker pallet account
 
   // A history entry needs instantaneous pool contributions, which only many timeslices of pooled regions
   // would produce, so it is written directly.
@@ -888,8 +864,7 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
 
   const brokerFreeBefore = (await api.query.system.account(brokerAccount)).data.free.toBigInt()
 
-  /// 2. dispatch `notify_revenue` for that timeslice as `Root`, and check that `RevenueInbox` holds it (no event)
-
+  // 2. dispatch `notify_revenue` for that timeslice as `Root`, and check that `RevenueInbox` holds it (no event)
   const revenueRecord = { until: untilFor(when), amount: revenue }
   const notifyRevenueTx = api.tx.broker.notifyRevenue(revenueRecord)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, notifyRevenueTx.method.toHex())
@@ -911,9 +886,8 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
   )
   expect(earlyClaimsReadyEvents.length, '`notify_revenue` itself should emit no event').toBe(0)
 
-  /// 3. build another coretime block, and check `ClaimsReady { when, systemPayout, privatePayout }`, with the
-  ///    revenue split by contribution
-
+  // 3. build another coretime block, and check `ClaimsReady { when, systemPayout, privatePayout }`, with the
+  //    revenue split by contribution
   await coretimeClient.dev.newBlock()
 
   await checkSystemEvents(coretimeClient, 'broker').toMatchSnapshot('events after revenue is processed')
@@ -927,9 +901,8 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
   expect(claimsReady.data.systemPayout.toBigInt()).toBe(expectedSystemPayout)
   expect(claimsReady.data.privatePayout.toBigInt()).toBe(expectedPrivatePayout)
 
-  /// 4. check that the history entry records the private payout, and that the system payout left the broker
-  ///    pallet account
-
+  // 4. check that the history entry records the private payout, and that the system payout left the broker
+  //    pallet account
   const history = await api.query.broker.instaPoolHistory(when)
   assert(history.isSome, '`InstaPoolHistory` should keep the entry until private contributors claim it')
   expect(history.unwrap().maybePayout.unwrap().toBigInt()).toBe(expectedPrivatePayout)
@@ -938,8 +911,7 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
   const brokerFreeAfter = (await api.query.system.account(brokerAccount)).data.free.toBigInt()
   expect(brokerFreeBefore - brokerFreeAfter).toBe(expectedSystemPayout)
 
-  /// 5. notify revenue again for the same timeslice, and check `HistoryIgnored { when, revenue }`
-
+  // 5. notify revenue again for the same timeslice, and check `HistoryIgnored { when, revenue }`
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, notifyRevenueTx.method.toHex())
 
   await relayClient.dev.newBlock()
@@ -962,8 +934,7 @@ async function notifyRevenueTest(relayClient: Client<any, any>, coretimeClient: 
   const historyAfterIgnored = await api.query.broker.instaPoolHistory(when)
   expect(historyAfterIgnored.unwrap().maybePayout.unwrap().toBigInt()).toBe(expectedPrivatePayout)
 
-  /// 6. notify revenue for a timeslice with no history entry, and check `HistoryDropped { when, revenue }`
-
+  // 6. notify revenue for a timeslice with no history entry, and check `HistoryDropped { when, revenue }`
   const notifyEmptyRevenueTx = api.tx.broker.notifyRevenue({ until: untilFor(emptyWhen), amount: revenue })
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, notifyEmptyRevenueTx.method.toHex())
 
@@ -1009,8 +980,7 @@ async function removeAssignmentTest(relayClient: Client<any, any>, coretimeClien
   const schedule = [{ mask: FULL_CORE_MASK, assignment: { Task: task } }]
   const scheduleJson = [{ mask: FULL_CORE_MASK, assignment: { task } }]
 
-  /// 1. write a `Workplan` entry assigning a whole core to a task at a future timeslice
-
+  // 1. write a `Workplan` entry assigning a whole core to a task at a future timeslice
   expect((await api.query.broker.workplan([begin, core])).isNone).toBe(true)
   await coretimeClient.dev.setStorage({
     Broker: {
@@ -1022,9 +992,8 @@ async function removeAssignmentTest(relayClient: Client<any, any>, coretimeClien
   assert(workplanBefore.isSome, '`Workplan` should hold the written entry')
   expect(workplanBefore.unwrap().toJSON()).toEqual(scheduleJson)
 
-  /// 2. dispatch `remove_assignment` for the region at that timeslice and core as `Root`, and check
-  ///    `AssignmentRemoved { regionId }`
-
+  // 2. dispatch `remove_assignment` for the region at that timeslice and core as `Root`, and check
+  //    `AssignmentRemoved { regionId }`
   const removeAssignmentTx = api.tx.broker.removeAssignment(regionId)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, removeAssignmentTx.method.toHex())
 
@@ -1042,12 +1011,10 @@ async function removeAssignmentTest(relayClient: Client<any, any>, coretimeClien
   assert(api.events.broker.AssignmentRemoved.is(assignmentRemoved))
   expect(assignmentRemoved.data.regionId.toJSON()).toEqual(regionId)
 
-  /// 3. check that the `Workplan` entry is gone
-
+  // 3. check that the `Workplan` entry is gone
   expect((await api.query.broker.workplan([begin, core])).isNone).toBe(true)
 
-  /// 4. dry-run `remove_assignment` as `Root` for the same region, and check `AssignmentNotFound`
-
+  // 4. dry-run `remove_assignment` as `Root` for the same region, and check `AssignmentNotFound`
   const notFoundResult = await dryRunAsRoot(coretimeClient, removeAssignmentTx)
   assert(notFoundResult.isOk, 'dry run API call should succeed')
 
@@ -1082,8 +1049,7 @@ async function removePotentialRenewalTest(relayClient: Client<any, any>, coretim
     completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: task } }] },
   }
 
-  /// 1. write a `PotentialRenewals` entry for a core at a future timeslice
-
+  // 1. write a `PotentialRenewals` entry for a core at a future timeslice
   expect((await api.query.broker.potentialRenewals({ core, when })).isNone).toBe(true)
   await coretimeClient.dev.setStorage({
     Broker: {
@@ -1096,9 +1062,8 @@ async function removePotentialRenewalTest(relayClient: Client<any, any>, coretim
   expect(renewalBefore.unwrap().price.toBigInt()).toBe(record.price)
   expect(renewalBefore.unwrap().completion.isComplete).toBe(true)
 
-  /// 2. dispatch `remove_potential_renewal` for that core and timeslice as `Root`, and check
-  ///    `PotentialRenewalRemoved { core, timeslice }`
-
+  // 2. dispatch `remove_potential_renewal` for that core and timeslice as `Root`, and check
+  //    `PotentialRenewalRemoved { core, timeslice }`
   const removeRenewalTx = api.tx.broker.removePotentialRenewal(core, when)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, removeRenewalTx.method.toHex())
 
@@ -1119,12 +1084,10 @@ async function removePotentialRenewalTest(relayClient: Client<any, any>, coretim
   expect(renewalRemovedData.core.toNumber()).toBe(core)
   expect(renewalRemovedData.timeslice.toNumber()).toBe(when)
 
-  /// 3. check that the entry is gone
-
+  // 3. check that the entry is gone
   expect((await api.query.broker.potentialRenewals({ core, when })).isNone).toBe(true)
 
-  /// 4. dry-run `remove_potential_renewal` as `Root` for the same core and timeslice, and check `UnknownRenewal`
-
+  // 4. dry-run `remove_potential_renewal` as `Root` for the same core and timeslice, and check `UnknownRenewal`
   const unknownResult = await dryRunAsRoot(coretimeClient, removeRenewalTx)
   assert(unknownResult.isOk, 'dry run API call should succeed')
 
@@ -1165,8 +1128,7 @@ async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: 
   const ownerlessRegion = { end: ownerlessRegionId.begin + duration, owner: null, paid }
   const unknownRegionId = { begin: 1_000_000, core: 997, mask: FULL_CORE_MASK }
 
-  /// 1. write a region owned by Alice, and a region with no owner, into `Regions`
-
+  // 1. write a region owned by Alice, and a region with no owner, into `Regions`
   await coretimeClient.dev.setStorage({
     Broker: {
       Regions: [
@@ -1184,9 +1146,8 @@ async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: 
   expect(ownerlessBefore.unwrap().owner.isNone).toBe(true)
   expect((await api.query.broker.regions(unknownRegionId)).isNone).toBe(true)
 
-  /// 2. dispatch `force_transfer` of Alice's region to Bob as `Root`, and check
-  ///    `Transferred { regionId, duration, oldOwner, owner }`
-
+  // 2. dispatch `force_transfer` of Alice's region to Bob as `Root`, and check
+  //    `Transferred { regionId, duration, oldOwner, owner }`
   const forceTransferTx = api.tx.broker.forceTransfer(ownedRegionId, bob.address)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, forceTransferTx.method.toHex())
 
@@ -1205,16 +1166,14 @@ async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: 
   expect(transferred.data.oldOwner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
   expect(transferred.data.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
 
-  /// 3. check that Bob owns the region, and that its end and price paid are unchanged
-
+  // 3. check that Bob owns the region, and that its end and price paid are unchanged
   const ownedAfter = (await api.query.broker.regions(ownedRegionId)).unwrap()
   expect(ownedAfter.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
   expect(ownedAfter.end.toNumber()).toBe(ownedRegion.end)
   expect(ownedAfter.paid.unwrap().toBigInt()).toBe(paid)
 
-  /// 4. dispatch `force_transfer` of the ownerless region to Bob as `Root`, and check `Transferred` with no old
-  ///    owner
-
+  // 4. dispatch `force_transfer` of the ownerless region to Bob as `Root`, and check `Transferred` with no old
+  //    owner
   const recoverTx = api.tx.broker.forceTransfer(ownerlessRegionId, bob.address)
   await sendXcmFromRelayToCoretime(relayClient, coretimeClient, recoverTx.method.toHex())
 
@@ -1236,8 +1195,7 @@ async function forceTransferTest(relayClient: Client<any, any>, coretimeClient: 
   const ownerlessAfter = (await api.query.broker.regions(ownerlessRegionId)).unwrap()
   expect(ownerlessAfter.owner.unwrap().toString()).toBe(encodeAddress(bob.address, addressEncoding))
 
-  /// 5. dry-run `force_transfer` as `Root` for an unknown region, and check `UnknownRegion`
-
+  // 5. dry-run `force_transfer` as `Root` for an unknown region, and check `UnknownRegion`
   const unknownResult = await dryRunAsRoot(coretimeClient, api.tx.broker.forceTransfer(unknownRegionId, bob.address))
   assert(unknownResult.isOk, 'dry run API call should succeed')
 
@@ -1269,8 +1227,8 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   const addressEncoding = coretimeClient.config.properties.addressEncoding
   const alice = testAccounts.alice
 
-  /// 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, dispatch `start_sales` as `Root`, and check
-  ///    `SalesStarted` and `SaleInitialized`
+  // 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, dispatch `start_sales` as `Root`, and check
+  //    `SalesStarted` and `SaleInitialized`
 
   // With these cleared, the sale rotation in `start_sales` neither renews nor reassigns any core, so every
   // core past the reservations is offered and none is sold yet. `start_sales` itself is checked in its own
@@ -1309,7 +1267,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
     },
   })
 
-  /// 2. purchase as Alice before the sale starts, and check `TooEarly`
+  // 2. purchase as Alice before the sale starts, and check `TooEarly`
 
   // `start_sales` opens the sale an interlude after the current relay block, so it has not opened yet.
   const tooEarlyEvents = await sendTransaction(api.tx.broker.purchase(endPrice).signAsync(alice))
@@ -1319,7 +1277,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
     .redact({ number: 1 })
     .toMatchSnapshot('events when purchase before the sale opens fails')
 
-  /// 3. move the sale's start back by more than its lead-in, so the sale is open and the price equals the end price
+  // 3. move the sale's start back by more than its lead-in, so the sale is open and the price equals the end price
 
   // The broker reads the relay block number from the parachain's validation data. Waiting out the interlude
   // and lead-in would take weeks of relay blocks, so `SaleInfo.saleStart` is moved back instead. Past the
@@ -1345,8 +1303,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   })
   expect((await api.query.broker.saleInfo()).unwrap().saleStart.toNumber()).toBe(saleStart)
 
-  /// 4. purchase as Alice with a price limit below the price, and check `Overpriced`
-
+  // 4. purchase as Alice with a price limit below the price, and check `Overpriced`
   const overpricedEvents = await sendTransaction(api.tx.broker.purchase(endPrice - 1n).signAsync(alice))
   await coretimeClient.dev.newBlock()
 
@@ -1354,8 +1311,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
     .redact({ number: 1 })
     .toMatchSnapshot('events when purchase below the price fails')
 
-  /// 5. purchase as Alice, and check `Purchased { who, regionId, price, duration }`
-
+  // 5. purchase as Alice, and check `Purchased { who, regionId, price, duration }`
   const aliceFreeBefore = (await api.query.system.account(alice.address)).data.free.toBigInt()
 
   const purchaseEvents = await sendTransaction(api.tx.broker.purchase(endPrice).signAsync(alice))
@@ -1379,7 +1335,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   expect(purchased.data.price.toBigInt()).toBe(endPrice)
   expect(purchased.data.duration.toNumber()).toBe(duration)
 
-  /// 6. check that Alice's balance fell by `price`, she owns the region, and `SaleInfo.coresSold` rose by one
+  // 6. check that Alice's balance fell by `price`, she owns the region, and `SaleInfo.coresSold` rose by one
 
   // A successful `purchase` does not pay fees, so only the price leaves Alice's balance.
   const aliceFreeAfter = (await api.query.system.account(alice.address)).data.free.toBigInt()
@@ -1394,7 +1350,7 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
   const saleInfoAfterPurchase = (await api.query.broker.saleInfo()).unwrap()
   expect(saleInfoAfterPurchase.coresSold.toNumber()).toBe(1)
 
-  /// 7. set `coresSold` to `coresOffered`, purchase again, and check `SoldOut`
+  // 7. set `coresSold` to `coresOffered`, purchase again, and check `SoldOut`
 
   // Selling every offered core through `purchase` would take one block per core, so the count is written
   // directly.
@@ -1440,8 +1396,8 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
   const addressEncoding = coretimeClient.config.properties.addressEncoding
   const alice = testAccounts.alice
 
-  /// 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, and dispatch `start_sales` as `Root`, so a fresh
-  ///    sale has cores on offer
+  // 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, and dispatch `start_sales` as `Root`, so a fresh
+  //    sale has cores on offer
 
   // A live sale may be sold out, and its renewals may already be used. A fresh sale with no leases,
   // auto-renewals or force reservations offers every core past the reservations, with none sold.
@@ -1477,8 +1433,8 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
   const firstCore = saleInfo.firstCore.toNumber()
   const endPrice = saleInfo.endPrice.toBigInt()
 
-  /// 2. write a `PotentialRenewals` entry with a complete workload for a core at the sale's region start, and one
-  ///    with an incomplete workload for another core
+  // 2. write a `PotentialRenewals` entry with a complete workload for a core at the sale's region start, and one
+  //    with an incomplete workload for another core
 
   // A renewable workload is one that ran on a core for a whole region, which only a past sale produces, so the
   // entries are written directly. The core indices are above the live core count; `renew` moves the workload
@@ -1507,9 +1463,8 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
   expect((await api.query.broker.potentialRenewals({ core: oldCore, when: regionBegin })).isSome).toBe(true)
   expect((await api.query.broker.potentialRenewals({ core: missingCore, when: regionBegin })).isNone).toBe(true)
 
-  /// 3. renew the first core as Alice, and check `Renewed { who, oldCore, core, price, begin, duration, workload }`
-  ///    and `Renewable { core, price, begin, workload }`
-
+  // 3. renew the first core as Alice, and check `Renewed { who, oldCore, core, price, begin, duration, workload }`
+  //    and `Renewable { core, price, begin, workload }`
   const aliceFreeBefore = (await api.query.system.account(alice.address)).data.free.toBigInt()
 
   const renewEvents = await sendTransaction(api.tx.broker.renew(oldCore).signAsync(alice))
@@ -1552,8 +1507,8 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
   expect(renewable.data.begin.toNumber()).toBe(regionEnd)
   expect(renewable.data.workload.toJSON()).toEqual(workloadJson)
 
-  /// 4. check that Alice's balance fell by `price`, `SaleInfo.coresSold` rose by one, the workload is in `Workplan`
-  ///    on the new core, and the potential renewal moved to the new core at the sale's region end
+  // 4. check that Alice's balance fell by `price`, `SaleInfo.coresSold` rose by one, the workload is in `Workplan`
+  //    on the new core, and the potential renewal moved to the new core at the sale's region end
 
   // A successful `renew` does not pay fees, so only the price leaves Alice's balance.
   const aliceFreeAfter = (await api.query.system.account(alice.address)).data.free.toBigInt()
@@ -1571,8 +1526,7 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
   expect(nextRenewal.unwrap().price.toBigInt()).toBe(nextPrice)
   expect(nextRenewal.unwrap().completion.isComplete).toBe(true)
 
-  /// 5. renew a core with no potential renewal as Alice, and check `NotAllowed`
-
+  // 5. renew a core with no potential renewal as Alice, and check `NotAllowed`
   const notAllowedEvents = await sendTransaction(api.tx.broker.renew(missingCore).signAsync(alice))
   await coretimeClient.dev.newBlock()
 
@@ -1580,8 +1534,7 @@ async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<a
     .redact({ number: 1 })
     .toMatchSnapshot('events when renewing a core with no potential renewal fails')
 
-  /// 6. renew the core with the incomplete workload as Alice, and check `IncompleteAssignment`
-
+  // 6. renew the core with the incomplete workload as Alice, and check `IncompleteAssignment`
   const incompleteEvents = await sendTransaction(api.tx.broker.renew(incompleteCore).signAsync(alice))
   await coretimeClient.dev.newBlock()
 
@@ -1807,7 +1760,7 @@ async function filteredCallsTest(coretimeClient: Client<any, any>, brokerCfg: Br
   const api = coretimeClient.api
   const alice = testAccounts.alice
 
-  /// 1. build `purchase_credit`, and `interlace` if the chain filters it
+  // 1. build `purchase_credit`, and `interlace` if the chain filters it
 
   // No region exists with this ID, so an unfiltered `interlace` fails with `UnknownRegion`.
   const regionId = { begin: 0, core: 0, mask: FULL_CORE_MASK }
@@ -1816,14 +1769,12 @@ async function filteredCallsTest(coretimeClient: Client<any, any>, brokerCfg: Br
 
   const filteredCalls = brokerCfg.interlace === 'filtered' ? [purchaseCreditTx, interlaceTx] : [purchaseCreditTx]
 
-  /// 2. submit them from Alice in a `utility.forceBatch`, and check that each failed with `CallFiltered`
-
+  // 2. submit them from Alice in a `utility.forceBatch`, and check that each failed with `CallFiltered`
   await testCallsViaForceBatch(coretimeClient, 'Broker', filteredCalls, alice, 'Filtered')
   await checkSystemEvents(coretimeClient, 'utility').toMatchSnapshot('events of filtered broker calls')
 
-  /// 3. on chains that do not filter `interlace`, submit it alone, and check that it fails with an error other
-  ///    than `CallFiltered`
-
+  // 3. on chains that do not filter `interlace`, submit it alone, and check that it fails with an error other
+  //    than `CallFiltered`
   if (brokerCfg.interlace === 'enabled') {
     await testCallsViaForceBatch(coretimeClient, 'Broker', [interlaceTx], alice, 'NotFiltered')
     await checkSystemEvents(coretimeClient, 'utility').toMatchSnapshot('events of unfiltered interlace')
