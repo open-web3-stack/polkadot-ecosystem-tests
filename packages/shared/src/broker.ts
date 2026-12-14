@@ -1424,13 +1424,170 @@ async function saleLifecycleTest(relayClient: Client<any, any>, coretimeClient: 
 /**
  * Test `renew`.
  *
- * 1. pick a live `PotentialRenewals` entry at the sale's region start, with a complete workload
- * 2. renew its core as Alice, and check `Renewed { who, oldCore, core, price, begin, duration, workload }`
- * 3. check that Alice's balance fell by `price`
- * 4. renew a core with no potential renewal, and check `NotAllowed`
+ * 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, and dispatch `start_sales` as `Root`, so a fresh
+ *    sale has cores on offer
+ * 2. write a `PotentialRenewals` entry with a complete workload for a core at the sale's region start, and one
+ *    with an incomplete workload for another core
+ * 3. renew the first core as Alice, and check `Renewed { who, oldCore, core, price, begin, duration, workload }`
+ *    and `Renewable { core, price, begin, workload }`
+ * 4. check that Alice's balance fell by `price`, `SaleInfo.coresSold` rose by one, the workload is in `Workplan`
+ *    on the new core, and the potential renewal moved to the new core at the sale's region end
+ * 5. renew a core with no potential renewal as Alice, and check `NotAllowed`
+ * 6. renew the core with the incomplete workload as Alice, and check `IncompleteAssignment`
  */
-async function renewTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function renewTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+
+  /// 1. clear `Leases`, `AutoRenewals` and `ForceReservations`, and dispatch `start_sales` as `Root`, so a fresh
+  ///    sale has cores on offer
+
+  // A live sale may be sold out, and its renewals may already be used. A fresh sale with no leases,
+  // auto-renewals or force reservations offers every core past the reservations, with none sold.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Leases: [],
+      AutoRenewals: [],
+      ForceReservations: [],
+    },
+  })
+
+  const startSalesTx = api.tx.broker.startSales(1_000_000_000_000n, 5)
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, startSalesTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  const events = await api.query.system.events()
+  const saleInitializedEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'SaleInitialized',
+  )
+  expect(saleInitializedEvents.length, '`start_sales` should emit one `SaleInitialized`').toBe(1)
+  const saleInitialized = saleInitializedEvents[0].event
+  assert(api.events.broker.SaleInitialized.is(saleInitialized))
+  // `renew` works before the sale opens. Until then, the sale price is the price at the top of the lead-in.
+  const startPrice = saleInitialized.data.startPrice.toBigInt()
+
+  const saleInfo = (await api.query.broker.saleInfo()).unwrap()
+  expect(saleInfo.coresSold.toNumber()).toBe(0)
+  expect(saleInfo.coresOffered.toNumber()).toBeGreaterThan(0)
+  const regionBegin = saleInfo.regionBegin.toNumber()
+  const regionEnd = saleInfo.regionEnd.toNumber()
+  const firstCore = saleInfo.firstCore.toNumber()
+  const endPrice = saleInfo.endPrice.toBigInt()
+
+  /// 2. write a `PotentialRenewals` entry with a complete workload for a core at the sale's region start, and one
+  ///    with an incomplete workload for another core
+
+  // A renewable workload is one that ran on a core for a whole region, which only a past sale produces, so the
+  // entries are written directly. The core indices are above the live core count; `renew` moves the workload
+  // to the first free core on sale.
+  const oldCore = 999
+  const incompleteCore = 998
+  const missingCore = 997
+  const renewalPrice = 10_000_000_000n
+  const task = 9999
+  const workload = [{ mask: FULL_CORE_MASK, assignment: { Task: task } }]
+  const workloadJson = [{ mask: FULL_CORE_MASK, assignment: { task } }]
+  // Half of the core mask: the first 40 bits.
+  const halfCoreMask = '0xffffffffff0000000000'
+
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      PotentialRenewals: [
+        [[{ core: oldCore, when: regionBegin }], { price: renewalPrice, completion: { Complete: workload } }],
+        [[{ core: incompleteCore, when: regionBegin }], { price: renewalPrice, completion: { Partial: halfCoreMask } }],
+      ],
+    },
+    System: {
+      account: [[[alice.address], { providers: 1, data: { free: (renewalPrice * 100n).toString() } }]],
+    },
+  })
+  expect((await api.query.broker.potentialRenewals({ core: oldCore, when: regionBegin })).isSome).toBe(true)
+  expect((await api.query.broker.potentialRenewals({ core: missingCore, when: regionBegin })).isNone).toBe(true)
+
+  /// 3. renew the first core as Alice, and check `Renewed { who, oldCore, core, price, begin, duration, workload }`
+  ///    and `Renewable { core, price, begin, workload }`
+
+  const aliceFreeBefore = (await api.query.system.account(alice.address)).data.free.toBigInt()
+
+  const renewEvents = await sendTransaction(api.tx.broker.renew(oldCore).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  // The region bounds are derived from the relay block number.
+  await checkEvents(renewEvents, 'broker')
+    .redact({ redactKeys: /begin/ })
+    .toMatchSnapshot('events when Alice renews a core')
+
+  const renewBlockEvents = await api.query.system.events()
+  const renewedEvents = renewBlockEvents.filter(({ event }) => event.section === 'broker' && event.method === 'Renewed')
+  expect(renewedEvents.length, '`renew` should emit one `Renewed`').toBe(1)
+  const renewed = renewedEvents[0].event
+  assert(api.events.broker.Renewed.is(renewed))
+  expect(renewed.data.who.toString()).toBe(encodeAddress(alice.address, addressEncoding))
+  expect(renewed.data.oldCore.toNumber()).toBe(oldCore)
+  // The renewal takes the first core on sale, as a purchase would.
+  expect(renewed.data.core.toNumber()).toBe(firstCore)
+  expect(renewed.data.price.toBigInt()).toBe(renewalPrice)
+  expect(renewed.data.begin.toNumber()).toBe(regionBegin)
+  expect(renewed.data.duration.toNumber()).toBe(regionEnd - regionBegin)
+  expect(renewed.data.workload.toJSON()).toEqual(workloadJson)
+
+  // The next renewal costs the current price plus the renewal bump, but no less than the sale's end price, and
+  // no more than the sale price now.
+  const config = (await api.query.broker.configuration()).unwrap()
+  const bump = (renewalPrice * BigInt(config.renewalBump.toNumber())) / 1_000_000_000n
+  const priceCap = renewalPrice + bump > endPrice ? renewalPrice + bump : endPrice
+  const nextPrice = startPrice < priceCap ? startPrice : priceCap
+
+  const renewableEvents = renewBlockEvents.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'Renewable',
+  )
+  expect(renewableEvents.length, '`renew` should emit one `Renewable`').toBe(1)
+  const renewable = renewableEvents[0].event
+  assert(api.events.broker.Renewable.is(renewable))
+  expect(renewable.data.core.toNumber()).toBe(firstCore)
+  expect(renewable.data.price.toBigInt()).toBe(nextPrice)
+  expect(renewable.data.begin.toNumber()).toBe(regionEnd)
+  expect(renewable.data.workload.toJSON()).toEqual(workloadJson)
+
+  /// 4. check that Alice's balance fell by `price`, `SaleInfo.coresSold` rose by one, the workload is in `Workplan`
+  ///    on the new core, and the potential renewal moved to the new core at the sale's region end
+
+  // A successful `renew` does not pay fees, so only the price leaves Alice's balance.
+  const aliceFreeAfter = (await api.query.system.account(alice.address)).data.free.toBigInt()
+  expect(aliceFreeBefore - aliceFreeAfter).toBe(renewalPrice)
+
+  expect((await api.query.broker.saleInfo()).unwrap().coresSold.toNumber()).toBe(1)
+
+  const workplan = await api.query.broker.workplan([regionBegin, firstCore])
+  assert(workplan.isSome, '`Workplan` should hold the renewed workload on the new core')
+  expect(workplan.unwrap().toJSON()).toEqual(workloadJson)
+
+  expect((await api.query.broker.potentialRenewals({ core: oldCore, when: regionBegin })).isNone).toBe(true)
+  const nextRenewal = await api.query.broker.potentialRenewals({ core: firstCore, when: regionEnd })
+  assert(nextRenewal.isSome, '`PotentialRenewals` should hold the next renewal on the new core')
+  expect(nextRenewal.unwrap().price.toBigInt()).toBe(nextPrice)
+  expect(nextRenewal.unwrap().completion.isComplete).toBe(true)
+
+  /// 5. renew a core with no potential renewal as Alice, and check `NotAllowed`
+
+  const notAllowedEvents = await sendTransaction(api.tx.broker.renew(missingCore).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notAllowedEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when renewing a core with no potential renewal fails')
+
+  /// 6. renew the core with the incomplete workload as Alice, and check `IncompleteAssignment`
+
+  const incompleteEvents = await sendTransaction(api.tx.broker.renew(incompleteCore).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(incompleteEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when renewing a core with an incomplete workload fails')
 }
 
 /**
@@ -1799,7 +1956,6 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'renew a core',
             testFn: async () => await renewTest(relayClient, coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
