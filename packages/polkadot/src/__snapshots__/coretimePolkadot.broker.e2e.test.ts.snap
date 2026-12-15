@@ -372,6 +372,109 @@ exports[`Polkadot Coretime Broker > admin calls > start sales > events after sta
 ]
 `;
 
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Alice assigns a region finally 1`] = `
+[
+  {
+    "data": {
+      "begin": "(rounded 1000000)",
+      "core": "(rounded 1000)",
+      "price": 10000000000,
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewable",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "task": "(rounded 10000)",
+    },
+    "method": "Assigned",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Alice assigns a region provisionally 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "task": "(rounded 10000)",
+    },
+    "method": "Assigned",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Charlie assigns a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when assigning a finally assigned region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Polkadot Coretime Broker > call filter > filtered broker calls fail with CallFiltered > events of filtered broker calls 1`] = `
 [
   {
