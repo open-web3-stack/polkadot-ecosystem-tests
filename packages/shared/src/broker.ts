@@ -1857,15 +1857,142 @@ async function interlaceTest(coretimeClient: Client<any, any>) {
 /**
  * Test `assign`, provisionally and then finally.
  *
- * 1. purchase a region as Alice
- * 2. assign it provisionally to a task, and check `Assigned { regionId, task, duration }` and the `Workplan` entry
- * 3. assign it finally, and check `Assigned` and `Renewable { core, price, begin, workload }`
- * 4. check that a `PotentialRenewals` entry exists at the region's end, and the region is gone from `Regions`
- * 5. assign a region as Charlie, and check `NotOwner`
- * 6. assign an unknown region, and check `UnknownRegion`
+ * 1. write a whole-core region owned by Alice into `Regions`, one region length long and with a price paid, and
+ *    fund Alice and Charlie
+ * 2. assign it provisionally to a task as Alice, and check `Assigned { regionId, duration, task }`, the
+ *    `Workplan` entry, and that the region is still in `Regions`
+ * 3. assign it as Charlie, who does not own it, and check `NotOwner`
+ * 4. assign it finally to the task as Alice, and check `Assigned` and `Renewable { core, price, begin, workload }`
+ * 5. check that the region is gone from `Regions`, the `Workplan` entry is unchanged, and a `PotentialRenewals`
+ *    entry exists at the region's end with the price paid and the complete workload
+ * 6. assign the region again as Alice, and check `UnknownRegion`
  */
-async function assignTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function assignTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const alice = testAccounts.alice
+  const charlie = testAccounts.charlie
+
+  // `assign` reads `Regions` and writes `Workplan` and `PotentialRenewals`, so the region is written directly;
+  // buying a region is covered by the sale lifecycle test.
+  const config = (await api.query.broker.configuration()).unwrap()
+  const regionLength = config.regionLength.toNumber()
+  const paid = 10_000_000_000n
+  const task = 9999
+  const regionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const region = { end: regionId.begin + regionLength, owner: alice.address, paid }
+  const workloadJson = [{ mask: FULL_CORE_MASK, assignment: { task } }]
+
+  // 1. write a whole-core region owned by Alice into `Regions`, one region length long and with a price paid, and
+  //    fund Alice and Charlie
+
+  // A provisional `assign` pays fees, so both senders need funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [[[regionId], region]],
+    },
+    System: {
+      account: [
+        [[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  expect((await api.query.broker.regions(regionId)).isSome).toBe(true)
+  expect((await api.query.broker.workplan([regionId.begin, regionId.core])).isNone).toBe(true)
+  expect((await api.query.broker.potentialRenewals({ core: regionId.core, when: region.end })).isNone).toBe(true)
+
+  // 2. assign it provisionally to a task as Alice, and check `Assigned { regionId, duration, task }`, the
+  //    `Workplan` entry, and that the region is still in `Regions`
+  const provisionalEvents = await sendTransaction(api.tx.broker.assign(regionId, task, 'Provisional').signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(provisionalEvents, 'broker').toMatchSnapshot('events when Alice assigns a region provisionally')
+
+  let events = await api.query.system.events()
+  let assignedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Assigned')
+  expect(assignedEvents.length, '`assign` should emit one `Assigned`').toBe(1)
+  const provisionallyAssigned = assignedEvents[0].event
+  assert(api.events.broker.Assigned.is(provisionallyAssigned))
+  expect(provisionallyAssigned.data.regionId.toJSON()).toEqual(regionId)
+  expect(provisionallyAssigned.data.duration.toNumber()).toBe(regionLength)
+  expect(provisionallyAssigned.data.task.toNumber()).toBe(task)
+
+  // A provisional assignment creates no renewal.
+  const renewableAfterProvisional = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'Renewable',
+  )
+  expect(renewableAfterProvisional.length).toBe(0)
+
+  const workplanAfterProvisional = await api.query.broker.workplan([regionId.begin, regionId.core])
+  assert(workplanAfterProvisional.isSome, '`Workplan` should hold the provisional assignment')
+  expect(workplanAfterProvisional.unwrap().toJSON()).toEqual(workloadJson)
+  // A provisionally assigned region stays with its owner, so it can be reassigned.
+  expect((await api.query.broker.regions(regionId)).isSome).toBe(true)
+
+  // 3. assign it as Charlie, who does not own it, and check `NotOwner`
+  const notOwnerEvents = await sendTransaction(api.tx.broker.assign(regionId, task, 'Final').signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notOwnerEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Charlie assigns a region Charlie does not own')
+
+  events = await api.query.system.events()
+  const [notOwnerFailure] = events.filter(
+    ({ event }) => event.section === 'system' && event.method === 'ExtrinsicFailed',
+  )
+  assert(api.events.system.ExtrinsicFailed.is(notOwnerFailure.event))
+  const notOwnerError = notOwnerFailure.event.data.dispatchError
+  assert(notOwnerError.isModule)
+  expect(api.errors.broker.NotOwner.is(notOwnerError.asModule)).toBe(true)
+
+  // 4. assign it finally to the task as Alice, and check `Assigned` and `Renewable { core, price, begin, workload }`
+  const finalEvents = await sendTransaction(api.tx.broker.assign(regionId, task, 'Final').signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(finalEvents, 'broker').toMatchSnapshot('events when Alice assigns a region finally')
+
+  events = await api.query.system.events()
+  assignedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Assigned')
+  expect(assignedEvents.length, '`assign` should emit one `Assigned`').toBe(1)
+  const finallyAssigned = assignedEvents[0].event
+  assert(api.events.broker.Assigned.is(finallyAssigned))
+  expect(finallyAssigned.data.regionId.toJSON()).toEqual(regionId)
+  expect(finallyAssigned.data.duration.toNumber()).toBe(regionLength)
+  expect(finallyAssigned.data.task.toNumber()).toBe(task)
+
+  const renewableEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Renewable')
+  expect(renewableEvents.length, 'a final assignment of a whole core should emit one `Renewable`').toBe(1)
+  const renewable = renewableEvents[0].event
+  assert(api.events.broker.Renewable.is(renewable))
+  expect(renewable.data.core.toNumber()).toBe(regionId.core)
+  expect(renewable.data.price.toBigInt()).toBe(paid)
+  expect(renewable.data.begin.toNumber()).toBe(region.end)
+  expect(renewable.data.workload.toJSON()).toEqual(workloadJson)
+
+  // 5. check that the region is gone from `Regions`, the `Workplan` entry is unchanged, and a `PotentialRenewals`
+  //    entry exists at the region's end with the price paid and the complete workload
+  expect((await api.query.broker.regions(regionId)).isNone).toBe(true)
+
+  // The final assignment replaces the provisional one for the same mask, so the entry is the same.
+  const workplanAfterFinal = await api.query.broker.workplan([regionId.begin, regionId.core])
+  assert(workplanAfterFinal.isSome, '`Workplan` should hold the final assignment')
+  expect(workplanAfterFinal.unwrap().toJSON()).toEqual(workloadJson)
+
+  const renewal = await api.query.broker.potentialRenewals({ core: regionId.core, when: region.end })
+  assert(renewal.isSome, '`PotentialRenewals` should hold a renewal at the region end')
+  expect(renewal.unwrap().price.toBigInt()).toBe(paid)
+  assert(renewal.unwrap().completion.isComplete, 'the renewal should hold the complete workload')
+  expect(renewal.unwrap().completion.asComplete.toJSON()).toEqual(workloadJson)
+
+  // 6. assign the region again as Alice, and check `UnknownRegion`
+  const unknownEvents = await sendTransaction(api.tx.broker.assign(regionId, task, 'Final').signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when assigning a finally assigned region fails')
 }
 
 /**
@@ -2201,8 +2328,7 @@ export function baseBrokerE2ETests<
           {
             kind: 'test',
             label: 'assign a region provisionally, then finally',
-            testFn: async () => await assignTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await assignTest(coretimeClient),
           },
           {
             kind: 'test',
