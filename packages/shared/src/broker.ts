@@ -1738,16 +1738,116 @@ async function partitionTest(coretimeClient: Client<any, any>) {
 /**
  * Test `interlace`, on chains that do not filter it.
  *
- * 1. purchase a region as Alice
- * 2. interlace it with half its mask, and check `Interlaced { oldRegionId, newRegionIds }`
- * 3. check that both new regions exist, with complementary masks
- * 4. interlace with a pivot outside the region's mask, and check `ExteriorPivot`
- * 5. interlace with an empty pivot, and check `VoidPivot`
- * 6. interlace with the region's full mask, and check `CompletePivot`
- * 7. interlace as Charlie, and check `NotOwner`
+ * 1. write a whole-core region owned by Alice into `Regions`, and fund Alice and Charlie
+ * 2. interlace it as Alice with the first half of its mask, and check `Interlaced { oldRegionId, newRegionIds }`
+ * 3. check that the old region is gone, and that the two new regions have complementary masks, Alice as owner,
+ *    and the old region's end and price paid
+ * 4. interlace the first new region as Alice with a pivot outside its mask, and check `ExteriorPivot`
+ * 5. interlace the first new region as Alice with an empty pivot, and check `VoidPivot`
+ * 6. interlace the first new region as Alice with its own mask, and check `CompletePivot`
+ * 7. interlace the first new region as Charlie, who does not own it, and check `NotOwner`
  */
-async function interlaceTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function interlaceTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+  const charlie = testAccounts.charlie
+
+  // `interlace` only reads and writes `Regions` (and the pool, for a pooled region), so the region is written
+  // directly; buying a region is covered by the sale lifecycle test.
+  const duration = 5040
+  const paid = 10_000_000_000n
+  const regionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const region = { end: regionId.begin + duration, owner: alice.address, paid }
+  // The core mask has 80 bits. These split it into its first and last 40 bits.
+  const firstHalfMask = '0xffffffffff0000000000'
+  const secondHalfMask = '0x0000000000ffffffffff'
+  const emptyMask = '0x00000000000000000000'
+  const firstRegionId = { ...regionId, mask: firstHalfMask }
+  const secondRegionId = { ...regionId, mask: secondHalfMask }
+
+  // 1. write a whole-core region owned by Alice into `Regions`, and fund Alice and Charlie
+
+  // `interlace` pays fees, so both senders need funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [[[regionId], region]],
+    },
+    System: {
+      account: [
+        [[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  const regionBefore = await api.query.broker.regions(regionId)
+  assert(regionBefore.isSome, '`Regions` should hold the region owned by Alice')
+  expect(regionBefore.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+
+  // 2. interlace it as Alice with the first half of its mask, and check `Interlaced { oldRegionId, newRegionIds }`
+  const interlaceEvents = await sendTransaction(api.tx.broker.interlace(regionId, firstHalfMask).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(interlaceEvents, 'broker').toMatchSnapshot('events when Alice interlaces a region')
+
+  const events = await api.query.system.events()
+  const interlacedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Interlaced')
+  expect(interlacedEvents.length, '`interlace` should emit one `Interlaced`').toBe(1)
+  const interlaced = interlacedEvents[0].event
+  assert(api.events.broker.Interlaced.is(interlaced))
+  expect(interlaced.data.oldRegionId.toJSON()).toEqual(regionId)
+  // The first new region takes the pivot as its mask, and the second takes the rest of the old mask.
+  expect(interlaced.data.newRegionIds.toJSON()).toEqual([firstRegionId, secondRegionId])
+
+  // 3. check that the old region is gone, and that the two new regions have complementary masks, Alice as owner,
+  //    and the old region's end and price paid
+
+  // Both new regions cover the old region's whole time span, so each keeps its end and price paid.
+  expect((await api.query.broker.regions(regionId)).isNone).toBe(true)
+  for (const newRegionId of [firstRegionId, secondRegionId]) {
+    const newRegion = await api.query.broker.regions(newRegionId)
+    assert(newRegion.isSome, '`Regions` should hold each new region')
+    expect(newRegion.unwrap().end.toNumber()).toBe(region.end)
+    expect(newRegion.unwrap().owner.unwrap().toString()).toBe(encodeAddress(alice.address, addressEncoding))
+    expect(newRegion.unwrap().paid.unwrap().toBigInt()).toBe(paid)
+  }
+
+  // 4. interlace the first new region as Alice with a pivot outside its mask, and check `ExteriorPivot`
+  const exteriorEvents = await sendTransaction(api.tx.broker.interlace(firstRegionId, secondHalfMask).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(exteriorEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when interlacing with a pivot outside the mask fails')
+
+  // 5. interlace the first new region as Alice with an empty pivot, and check `VoidPivot`
+  const voidEvents = await sendTransaction(api.tx.broker.interlace(firstRegionId, emptyMask).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(voidEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when interlacing with an empty pivot fails')
+
+  // 6. interlace the first new region as Alice with its own mask, and check `CompletePivot`
+  const completeEvents = await sendTransaction(api.tx.broker.interlace(firstRegionId, firstHalfMask).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(completeEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when interlacing with the whole mask fails')
+
+  // 7. interlace the first new region as Charlie, who does not own it, and check `NotOwner`
+
+  // The pivot is valid, so only the owner check fails.
+  const notOwnerEvents = await sendTransaction(
+    api.tx.broker.interlace(firstRegionId, '0xff000000000000000000').signAsync(charlie),
+  )
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notOwnerEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Charlie interlaces a region Charlie does not own')
 }
 
 /// -------
@@ -2088,8 +2188,7 @@ export function baseBrokerE2ETests<
                 {
                   kind: 'test' as const,
                   label: 'interlace a region',
-                  testFn: async () => await interlaceTest(relayClient, coretimeClient),
-                  flags: notImplemented,
+                  testFn: async () => await interlaceTest(coretimeClient),
                 },
               ]
             : []),
