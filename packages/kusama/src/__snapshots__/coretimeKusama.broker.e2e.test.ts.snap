@@ -510,6 +510,134 @@ exports[`Kusama Coretime Broker > market > full sale lifecycle, from start of sa
 ]
 `;
 
+exports[`Kusama Coretime Broker > market > interlace a region > events when Alice interlaces a region 1`] = `
+[
+  {
+    "data": {
+      "newRegionIds": [
+        {
+          "begin": 1000000,
+          "core": "(rounded 1000)",
+          "mask": "0xffffffffff0000000000",
+        },
+        {
+          "begin": 1000000,
+          "core": "(rounded 1000)",
+          "mask": "0x0000000000ffffffffff",
+        },
+      ],
+      "oldRegionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Interlaced",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > market > interlace a region > events when Charlie interlaces a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > market > interlace a region > events when interlacing with a pivot outside the mask fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x04000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > market > interlace a region > events when interlacing with an empty pivot fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x05000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > market > interlace a region > events when interlacing with the whole mask fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x06000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > market > partition a region > events when Alice partitions a region 1`] = `
 [
   {
