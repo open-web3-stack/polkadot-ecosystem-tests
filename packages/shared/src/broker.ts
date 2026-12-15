@@ -1998,14 +1998,106 @@ async function assignTest(coretimeClient: Client<any, any>) {
 /**
  * Test `pool`.
  *
- * 1. purchase a region as Alice
- * 2. pool it finally with Bob as payee, and check `Pooled { regionId, duration }`
- * 3. check the `InstaPoolContribution` entry and the `InstaPoolIo` changes at the region's start and end
- * 4. pool a region as Charlie, and check `NotOwner`
- * 5. pool an unknown region, and check `UnknownRegion`
+ * 1. write a whole-core region owned by Alice into `Regions`, and fund Alice and Charlie
+ * 2. pool it as Charlie, who does not own it, and check `NotOwner`
+ * 3. pool it finally as Alice with Bob as payee, and check `Pooled { regionId, duration }`
+ * 4. check that the region is gone from `Regions`, `Workplan` assigns the core to the pool, the
+ *    `InstaPoolContribution` entry has the region's length and Bob as payee, and `InstaPoolIo` adds the core's
+ *    parts to the private pool at the region's start and removes them at its end
+ * 5. pool the region again as Alice, and check `UnknownRegion`
  */
-async function poolTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function poolTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const alice = testAccounts.alice
+  const bob = testAccounts.bob
+  const charlie = testAccounts.charlie
+
+  // `pool` reads `Regions` and writes `Workplan` and the pool records, so the region is written directly; buying
+  // a region is covered by the sale lifecycle test. Fixed values keep the snapshots stable.
+  const duration = 5040
+  const paid = 10_000_000_000n
+  const regionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const region = { end: regionId.begin + duration, owner: alice.address, paid }
+  // A whole core is 80 core mask bits, and each pooled bit counts once in the pool's size.
+  const coreParts = 80
+
+  // 1. write a whole-core region owned by Alice into `Regions`, and fund Alice and Charlie
+
+  // A failed `pool` pays fees, so both senders need funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [[[regionId], region]],
+    },
+    System: {
+      account: [
+        [[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  expect((await api.query.broker.regions(regionId)).isSome).toBe(true)
+  expect((await api.query.broker.instaPoolContribution(regionId)).isNone).toBe(true)
+  const poolIoAtBeginBefore = await api.query.broker.instaPoolIo(regionId.begin)
+  const poolIoAtEndBefore = await api.query.broker.instaPoolIo(region.end)
+
+  // 2. pool it as Charlie, who does not own it, and check `NotOwner`
+  const notOwnerEvents = await sendTransaction(
+    api.tx.broker.pool(regionId, charlie.address, 'Final').signAsync(charlie),
+  )
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(notOwnerEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Charlie pools a region Charlie does not own')
+
+  // 3. pool it finally as Alice with Bob as payee, and check `Pooled { regionId, duration }`
+  const poolEvents = await sendTransaction(api.tx.broker.pool(regionId, bob.address, 'Final').signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(poolEvents, 'broker').toMatchSnapshot('events when Alice pools a region')
+
+  const events = await api.query.system.events()
+  const pooledEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'Pooled')
+  expect(pooledEvents.length, '`pool` should emit one `Pooled`').toBe(1)
+  const pooled = pooledEvents[0].event
+  assert(api.events.broker.Pooled.is(pooled))
+  expect(pooled.data.regionId.toJSON()).toEqual(regionId)
+  expect(pooled.data.duration.toNumber()).toBe(duration)
+
+  // 4. check that the region is gone from `Regions`, `Workplan` assigns the core to the pool, the
+  //    `InstaPoolContribution` entry has the region's length and Bob as payee, and `InstaPoolIo` adds the core's
+  //    parts to the private pool at the region's start and removes them at its end
+  expect((await api.query.broker.regions(regionId)).isNone).toBe(true)
+
+  const workplan = await api.query.broker.workplan([regionId.begin, regionId.core])
+  assert(workplan.isSome, '`Workplan` should assign the core to the pool')
+  expect(workplan.unwrap().toJSON()).toEqual([{ mask: FULL_CORE_MASK, assignment: { pool: null } }])
+
+  // Bob, not Alice, collects the revenue the pooled region earns.
+  const contribution = await api.query.broker.instaPoolContribution(regionId)
+  assert(contribution.isSome, '`InstaPoolContribution` should record the pooled region')
+  expect(contribution.unwrap().length.toNumber()).toBe(duration)
+  expect(contribution.unwrap().payee.toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  // Only the private pool changes; the system pool is supplied by the chain itself.
+  const poolIoAtBegin = await api.query.broker.instaPoolIo(regionId.begin)
+  expect(poolIoAtBegin.private.toNumber()).toBe(poolIoAtBeginBefore.private.toNumber() + coreParts)
+  expect(poolIoAtBegin.system.toNumber()).toBe(poolIoAtBeginBefore.system.toNumber())
+  const poolIoAtEnd = await api.query.broker.instaPoolIo(region.end)
+  expect(poolIoAtEnd.private.toNumber()).toBe(poolIoAtEndBefore.private.toNumber() - coreParts)
+  expect(poolIoAtEnd.system.toNumber()).toBe(poolIoAtEndBefore.system.toNumber())
+
+  // 5. pool the region again as Alice, and check `UnknownRegion`
+
+  // A final pool removes the region, so it can no longer be pooled or assigned.
+  const unknownEvents = await sendTransaction(api.tx.broker.pool(regionId, bob.address, 'Final').signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when pooling a finally pooled region fails')
 }
 
 /**
@@ -2333,8 +2425,7 @@ export function baseBrokerE2ETests<
           {
             kind: 'test',
             label: 'pool a region',
-            testFn: async () => await poolTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await poolTest(coretimeClient),
           },
           {
             kind: 'test',
