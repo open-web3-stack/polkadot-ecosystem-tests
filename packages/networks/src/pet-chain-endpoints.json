@@ -6,12 +6,12 @@
     "wss://dot-rpc.stakeworld.io"
   ],
   "assetHubWestend": [
-    "wss://asset-hub-westend-rpc.n.dwellir.com",
-    "wss://westend-asset-hub-rpc.polkadot.io"
+    "wss://westend-asset-hub-rpc.polkadot.io",
+    "wss://asset-hub-westend-rpc.n.dwellir.com"
   ],
   "collectivesWestend": [
-    "wss://collectives-westend-rpc.n.dwellir.com",
-    "wss://westend-collectives-rpc.polkadot.io"
+    "wss://westend-collectives-rpc.polkadot.io",
+    "wss://collectives-westend-rpc.n.dwellir.com"
   ],
   "assetHubPolkadot": [
     "wss://rpc-asset-hub-polkadot.luckyfriday.io",
@@ -24,9 +24,9 @@
     "wss://bridge-hub-polkadot-rpc.n.dwellir.com"
   ],
   "collectivesPolkadot": [
-    "wss://collectives-polkadot-rpc.n.dwellir.com",
+    "wss://rpc-collectives-polkadot.luckyfriday.io",
     "wss://dot-rpc.stakeworld.io/collectives",
-    "wss://rpc-collectives-polkadot.luckyfriday.io"
+    "wss://collectives-polkadot-rpc.n.dwellir.com"
   ],
   "coretimePolkadot": [
     "wss://rpc-coretime-polkadot.luckyfriday.io",
@@ -38,19 +38,19 @@
   ],
   "peoplePolkadot": [
     "wss://rpc-people-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io/people",
-    "wss://people-polkadot-rpc.n.dwellir.com"
+    "wss://people-polkadot-rpc.n.dwellir.com",
+    "wss://dot-rpc.stakeworld.io/people"
   ],
   "acala": [
-    "wss://acala-rpc-3.aca-api.network/ws",
     "wss://acala-rpc.aca-api.network",
-    "wss://acala-rpc-1.aca-api.network",
     "wss://acala-rpc-0.aca-api.network",
+    "wss://acala-rpc-1.aca-api.network",
+    "wss://acala-rpc-3.aca-api.network/ws",
     "wss://rpc-acala.luckyfriday.io"
   ],
   "bifrostPolkadot": [
-    "wss://eu.bifrost-polkadot-rpc.liebi.com/ws",
-    "wss://hk.p.bifrost-rpc.liebi.com/ws"
+    "wss://hk.p.bifrost-rpc.liebi.com/ws",
+    "wss://eu.bifrost-polkadot-rpc.liebi.com/ws"
   ],
   "hydration": [
     "wss://hydration-rpc.n.dwellir.com",
@@ -66,17 +66,17 @@
     "wss://astar-rpc.n.dwellir.com"
   ],
   "kusama": [
-    "wss://kusama-rpc.n.dwellir.com",
-    "wss://rpc-kusama.luckyfriday.io"
+    "wss://rpc-kusama.luckyfriday.io",
+    "wss://kusama-rpc.n.dwellir.com"
   ],
   "assetHubKusama": [
-    "wss://asset-hub-kusama-rpc.n.dwellir.com",
     "wss://rpc-asset-hub-kusama.luckyfriday.io",
+    "wss://asset-hub-kusama-rpc.n.dwellir.com",
     "wss://ksm-rpc.stakeworld.io/assethub"
   ],
   "bridgeHubKusama": [
-    "wss://bridge-hub-kusama-rpc.n.dwellir.com",
     "wss://rpc-bridge-hub-kusama.luckyfriday.io",
+    "wss://bridge-hub-kusama-rpc.n.dwellir.com",
     "wss://ksm-rpc.stakeworld.io/bridgehub"
   ],
   "coretimeKusama": [
@@ -91,8 +91,8 @@
     "wss://ksm-rpc.stakeworld.io/people"
   ],
   "encointerKusama": [
-    "wss://encointer-kusama-rpc.n.dwellir.com",
-    "wss://rpc-encointer-kusama.luckyfriday.io"
+    "wss://rpc-encointer-kusama.luckyfriday.io",
+    "wss://encointer-kusama-rpc.n.dwellir.com"
   ],
   "karura": [
     "wss://karura-rpc.aca-api.network",
@@ -100,8 +100,8 @@
     "wss://rpc-karura.luckyfriday.io"
   ],
   "bifrostKusama": [
-    "wss://hk.bifrost-rpc.liebi.com/ws",
-    "wss://bifrost-rpc.liebi.com/ws"
+    "wss://bifrost-rpc.liebi.com/ws",
+    "wss://hk.bifrost-rpc.liebi.com/ws"
   ],
   "basilisk": [
     "wss://rpc.basilisk.cloud",
