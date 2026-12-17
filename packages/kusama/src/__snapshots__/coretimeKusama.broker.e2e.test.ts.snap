@@ -798,6 +798,265 @@ exports[`Kusama Coretime Broker > call filter > filtered broker calls fail with 
 ]
 `;
 
+exports[`Kusama Coretime Broker > cleanup > drop an expired pool contribution > events when Charlie drops an expired contribution 1`] = `
+[
+  {
+    "data": {
+      "regionId": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "ContributionDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired pool contribution > events when dropping a contribution that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired pool contribution > events when dropping an unknown contribution fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x15000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired potential renewal > events when Charlie drops an expired renewal 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "when": 1000,
+    },
+    "method": "PotentialRenewalDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired potential renewal > events when dropping a renewal that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired potential renewal > events when dropping an unknown renewal fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1a000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired region > events when Charlie drops an expired region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RegionDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired region > events when dropping a region that has not ended fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop an expired region > events when dropping an unknown region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop expired pool history > events when Charlie drops expired pool history 1`] = `
+[
+  {
+    "data": {
+      "revenue": 10000000000,
+      "when": 1000,
+    },
+    "method": "HistoryDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop expired pool history > events when dropping a timeslice with no pool history fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x18000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cleanup > drop expired pool history > events when dropping pool history that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when Alice purchases a region 1`] = `
 [
   {
