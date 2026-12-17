@@ -552,6 +552,26 @@ export async function paraDeregisteringE2ETest<
   assert(client.api.events.registrar.Deregistered.is(deregEvent.event))
   expect(deregEvent.event.data[0].toString()).toBe(paraId)
 
+  // 4b. Since polkadot-sdk #14108, deregistering an on-demand para takes two calls: the first
+  // schedules the offboarding and parks the deposit in `PendingRefunds`, and a second call after
+  // the offboarding returns it. Runtimes without `PendingRefunds` return it in the first call.
+  if ((client.api.query.registrar as any).pendingRefunds) {
+    const pending = await (client.api.query.registrar as any).pendingRefunds(paraId)
+    assert(pending.isSome, 'the deposit should be parked in PendingRefunds after the first call')
+    const reservedWhilePending = (await client.api.query.system.account(devAccounts.alice.address)).data.reserved
+    expect(reservedWhilePending.toString()).toBe(pending.unwrap().deposit.toString())
+
+    // The offboarding completes at a session change; clearing the lifecycle has the same effect.
+    await client.dev.setStorage({ Paras: { ParaLifecycles: [[[paraId], null]] } })
+
+    const refundEvents = await sendTransaction(client.api.tx.registrar.deregister(paraId).signAsync(devAccounts.alice))
+    await client.dev.newBlock()
+    await checkEvents(refundEvents, 'registrar')
+      .redact({ removeKeys: /Id/ })
+      .toMatchSnapshot('alice deregister refund event')
+    expect(((await (client.api.query.registrar as any).pendingRefunds(paraId)) as any).isNone).toBe(true)
+  }
+
   // 5. Assert that all reserved balance is returned after deregistration
   const aliceBalance = await client.api.query.system.account(devAccounts.alice.address)
   expect(aliceBalance.data.reserved.toString()).toBe('0')
@@ -1418,6 +1438,9 @@ export async function parasSetCurrentHeadE2ETest<
   const paraId = parseInt(nextFreeParaId.toString(), 10)
 
   await forceRegisterParaViaRoot(client, devAccounts.alice.address, paraId)
+  // A registered para stays onboarding until a session change. Since polkadot-sdk #14108,
+  // `set_current_head` refuses paras that are not active, so finish the onboarding here.
+  await client.dev.setStorage({ Paras: { ParaLifecycles: [[[paraId], 'Parathread']] } })
 
   // 1. Non-owner (Bob) cannot set the current head
   const setHeadBobEvents = await sendTransaction(

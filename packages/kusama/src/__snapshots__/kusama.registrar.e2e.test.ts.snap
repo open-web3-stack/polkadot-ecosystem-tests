@@ -98,6 +98,16 @@ exports[`Kusama Registrar > pallet registrar - deregister functions > alice dere
 ]
 `;
 
+exports[`Kusama Registrar > pallet registrar - deregister functions > alice deregister refund event 1`] = `
+[
+  {
+    "data": {},
+    "method": "Deregistered",
+    "section": "registrar",
+  },
+]
+`;
+
 exports[`Kusama Registrar > pallet registrar - deregister functions > bob para deregister failed event 1`] = `
 [
   {
