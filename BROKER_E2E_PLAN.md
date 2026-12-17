@@ -31,15 +31,19 @@ Confirmed facts:
 - `configure`, `notify_core_count`, `notify_revenue` and `swap_leases` emit no events. Assert on
   storage instead, and on the tick events that follow in the next block where there are any.
 
-### 1.1 Deployed 0.28.0 vs local SDK
+### 1.1 Deployed broker vs local SDK
 
-Write tests against 0.28.0. Differences that matter:
+The runtimes checkout pins pallet-broker 0.28.0, but the pinned blocks (spec 2005003 Polkadot, 2005001
+Kusama) run a broker matching 0.29.0: `TaskNotInWorkload` is present, while `AutoRenewalAlreadyEnabled`
+and `SaleInfo.sale_index` are absent. From 0.28.0 to 0.29.0, only `enable_auto_renew` and the
+auto-renewal step of the tick changed. Write tests against 0.29.0. Differences that matter:
 
-- No `AutoRenewalAlreadyEnabled` error. Live metadata confirms; `TaskNotInWorkload` is present.
+- No `AutoRenewalAlreadyEnabled` error.
 - `claim_revenue` returns `Pays::No` unconditionally and skips missing history entries.
 - `pool` does not unpool a provisionally pooled region first.
-- `enable_auto_renew` renews immediately if any potential renewal exists at `sale.region_begin`,
-  without checking that it contains the task.
+- `enable_auto_renew` renews immediately only if the potential renewal at `sale.region_begin` is
+  complete and contains the task. Otherwise the hint must point at a complete renewal containing the
+  task (`NotAllowed` if none, `TaskNotInWorkload` if another task's); with no hint, `TaskNotInWorkload`.
 - Revenue arrives only through `RevenueInbox` (`notify_revenue`). There is no `OnDemandRevenue`.
 - `SaleInfoRecord` has no `sale_index`.
 

@@ -112,6 +112,24 @@ async function dryRunAsRoot(
   return (await coretimeClient.api.call.dryRunApi.dryRunCall({ System: 'Root' }, call.method.toHex(), 5)) as any
 }
 
+/**
+ * Dry-run `call` on the coretime chain with a Signed origin for `account`, without building a block.
+ *
+ * The account needs no key, so this reaches calls only a keyless account may make, such as a parachain's
+ * sovereign account. Returns the runtime API's result unchanged.
+ */
+async function dryRunAsSigned(
+  coretimeClient: Client<any, any>,
+  account: string,
+  call: SubmittableExtrinsic<'promise'>,
+): Promise<Result<XcmRuntimeApisDryRunCallDryRunEffects, XcmRuntimeApisDryRunError>> {
+  return (await coretimeClient.api.call.dryRunApi.dryRunCall(
+    { System: { Signed: account } },
+    call.method.toHex(),
+    5,
+  )) as any
+}
+
 /// -------
 /// Tests: admin calls
 /// -------
@@ -2387,23 +2405,265 @@ async function autoRenewalDisableEnableTest(relayClient: Client<any, any>, coret
 /**
  * Test that only a task's sovereign account can change its auto-renewal.
  *
- * 1. enable auto-renewal for a task as Alice, and check `NoPermission`
- * 2. disable auto-renewal for a task as Alice, and check `NoPermission`
+ * 1. write an `AutoRenewals` entry for a task after the live ones, and a `PotentialRenewals` entry for its core at
+ *    a future timeslice, so both calls would succeed for the sovereign account, and fund Alice
+ * 2. disable auto-renewal for the task as Alice, and check `NoPermission`
+ * 3. enable auto-renewal for the task as Alice, with the `PotentialRenewals` timeslice as the workload end hint,
+ *    and check `NoPermission`
+ * 4. check that `AutoRenewals` is unchanged
  */
-async function autoRenewalWrongCallerTest(_coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function autoRenewalWrongCallerTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const alice = testAccounts.alice
+
+  // Fixed values keep the snapshots stable. The core index is above the live core count, so the entry sorts after
+  // the live ones and no live renewal touches it. The hint is a timeslice far past the live one.
+  const core = 999
+  const task = 9999
+  const workloadEndHint = 1_000_000
+  const renewalRecord = {
+    price: 10_000_000_000n,
+    completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: task } }] },
+  }
+
+  // 1. write an `AutoRenewals` entry for a task after the live ones, and a `PotentialRenewals` entry for its core at
+  //    a future timeslice, so both calls would succeed for the sovereign account, and fund Alice
+
+  // With these entries, the only check either call can fail is the caller's. A failed call pays fees, so Alice
+  // needs funds.
+  const liveAutoRenewals = (await api.query.broker.autoRenewals()).toJSON() as {
+    core: number
+    task: number
+    nextRenewal: number
+  }[]
+  const maxAutoRenewals = api.consts.broker.maxAutoRenewals.toNumber()
+  assert(liveAutoRenewals.length < maxAutoRenewals, '`AutoRenewals` should have room for one more entry')
+  const autoRenewals = [...liveAutoRenewals, { core, task, nextRenewal: workloadEndHint }]
+
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      AutoRenewals: autoRenewals,
+      PotentialRenewals: [[[{ core, when: workloadEndHint }], renewalRecord]],
+    },
+    System: {
+      account: [[[alice.address], { providers: 1, data: { free: (10n ** 13n).toString() } }]],
+    },
+  })
+  expect((await api.query.broker.autoRenewals()).toJSON()).toEqual(autoRenewals)
+
+  // 2. disable auto-renewal for the task as Alice, and check `NoPermission`
+  const disableEvents = await sendTransaction(api.tx.broker.disableAutoRenew(core, task).signAsync(alice))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(disableEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Alice disables auto-renewal for a task')
+
+  // 3. enable auto-renewal for the task as Alice, with the `PotentialRenewals` timeslice as the workload end hint,
+  //    and check `NoPermission`
+  const enableEvents = await sendTransaction(
+    api.tx.broker.enableAutoRenew(core, task, workloadEndHint).signAsync(alice),
+  )
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(enableEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when Alice enables auto-renewal for a task')
+
+  // 4. check that `AutoRenewals` is unchanged
+  expect((await api.query.broker.autoRenewals()).toJSON()).toEqual(autoRenewals)
 }
 
 /**
- * Test auto-renewal state errors.
+ * Test auto-renewal state errors, as a task's sovereign account.
  *
- * 1. as a task's sovereign account, disable auto-renewal where none is enabled, and check
- *    `AutoRenewalNotEnabled`
- * 2. enable it with no renewal record at the sale's region start and no hint, and check `TaskNotInWorkload`
- * 3. enable it with a hint pointing at no renewal record, and check `NotAllowed`
+ * 1. write an `AutoRenewals` entry for another task on one core after the live ones, and `PotentialRenewals` entries
+ *    at a future timeslice for a second core with the task's workload and a third core with another task's workload
+ * 2. dry-run `disable_auto_renew` for a core with no entry, and check `AutoRenewalNotEnabled`
+ * 3. dry-run `disable_auto_renew` for the core whose entry belongs to the other task, and check `NoPermission`
+ * 4. dry-run `enable_auto_renew` for a core with no renewal at the sale's region start and no hint, and check
+ *    `TaskNotInWorkload`
+ * 5. dry-run `enable_auto_renew` with a hint pointing at no renewal, and check `NotAllowed`
+ * 6. dry-run `enable_auto_renew` for the third core with its renewal as the hint, and check `TaskNotInWorkload`
+ * 7. dry-run `enable_auto_renew` for the second core with its renewal as the hint, and check that it succeeds
+ * 8. fill `AutoRenewals` to `MaxAutoRenewals`, dry-run the same call, and check `TooManyAutoRenewals`
+ * 9. remove `SaleInfo` from storage, dry-run the same call, and check `NoSales`
  */
-async function autoRenewalStateErrorsTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function autoRenewalStateErrorsTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+
+  // The calls are dry-run with the sovereign account as a Signed origin, which no test key could sign for. The
+  // core indices are above the live core count, so the entries sort after the live ones and no live renewal
+  // touches them. The hint is a timeslice far past the live one.
+  const task = 9999
+  const otherTask = 9998
+  const otherTaskCore = 999
+  const renewableCore = 998
+  const emptyCore = 997
+  const otherWorkloadCore = 996
+  const workloadEndHint = 1_000_000
+  const renewalRecord = {
+    price: 10_000_000_000n,
+    completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: task } }] },
+  }
+  const otherTaskRenewalRecord = {
+    price: 10_000_000_000n,
+    completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: otherTask } }] },
+  }
+
+  // A sibling parachain's sovereign account is `sibl`, the parachain ID as a little-endian `u32`, and zeros up
+  // to 32 bytes.
+  const sovereignSeed = u8aConcat(stringToU8a('sibl'), api.createType('u32', task).toU8a())
+  const sovereignAccount = encodeAddress(
+    u8aConcat(sovereignSeed, new Uint8Array(32 - sovereignSeed.length)),
+    addressEncoding,
+  )
+
+  // 1. write an `AutoRenewals` entry for another task on one core after the live ones, and `PotentialRenewals`
+  //    entries at a future timeslice for a second core with the task's workload and a third core with another
+  //    task's workload
+  const liveAutoRenewals = (await api.query.broker.autoRenewals()).toJSON() as {
+    core: number
+    task: number
+    nextRenewal: number
+  }[]
+  const maxAutoRenewals = api.consts.broker.maxAutoRenewals.toNumber()
+  assert(liveAutoRenewals.length < maxAutoRenewals, '`AutoRenewals` should have room for one more entry')
+
+  // With a renewal at the sale's region start, enabling would renew the core instead of checking the hint.
+  const saleInfo = (await api.query.broker.saleInfo()).unwrap()
+  for (const core of [renewableCore, emptyCore, otherWorkloadCore]) {
+    expect((await api.query.broker.potentialRenewals({ core, when: saleInfo.regionBegin })).isNone).toBe(true)
+  }
+
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      AutoRenewals: [...liveAutoRenewals, { core: otherTaskCore, task: otherTask, nextRenewal: workloadEndHint }],
+      PotentialRenewals: [
+        [[{ core: renewableCore, when: workloadEndHint }], renewalRecord],
+        [[{ core: otherWorkloadCore, when: workloadEndHint }], otherTaskRenewalRecord],
+      ],
+    },
+  })
+
+  // 2. dry-run `disable_auto_renew` for a core with no entry, and check `AutoRenewalNotEnabled`
+  const notEnabledResult = await dryRunAsSigned(
+    coretimeClient,
+    sovereignAccount,
+    api.tx.broker.disableAutoRenew(emptyCore, task),
+  )
+  assert(notEnabledResult.isOk, 'dry run API call should succeed')
+  const notEnabledExecution = notEnabledResult.asOk.executionResult
+  assert(notEnabledExecution.isErr, '`disable_auto_renew` for a core with no entry should fail')
+  const notEnabledError = notEnabledExecution.asErr.error
+  assert(notEnabledError.isModule)
+  expect(api.errors.broker.AutoRenewalNotEnabled.is(notEnabledError.asModule)).toBe(true)
+
+  // 3. dry-run `disable_auto_renew` for the core whose entry belongs to the other task, and check `NoPermission`
+
+  // The caller is the sovereign account of the task it names, but the core's entry is for a different task.
+  const otherTaskResult = await dryRunAsSigned(
+    coretimeClient,
+    sovereignAccount,
+    api.tx.broker.disableAutoRenew(otherTaskCore, task),
+  )
+  assert(otherTaskResult.isOk, 'dry run API call should succeed')
+  const otherTaskExecution = otherTaskResult.asOk.executionResult
+  assert(otherTaskExecution.isErr, '`disable_auto_renew` for another task on the core should fail')
+  const otherTaskError = otherTaskExecution.asErr.error
+  assert(otherTaskError.isModule)
+  expect(api.errors.broker.NoPermission.is(otherTaskError.asModule)).toBe(true)
+
+  // 4. dry-run `enable_auto_renew` for a core with no renewal at the sale's region start and no hint, and check
+  //    `TaskNotInWorkload`
+
+  // Without a renewal at the region start, only a hint can show that the core holds the task's workload.
+  const noHintResult = await dryRunAsSigned(
+    coretimeClient,
+    sovereignAccount,
+    api.tx.broker.enableAutoRenew(emptyCore, task, null),
+  )
+  assert(noHintResult.isOk, 'dry run API call should succeed')
+  const noHintExecution = noHintResult.asOk.executionResult
+  assert(noHintExecution.isErr, '`enable_auto_renew` with no renewal and no hint should fail')
+  const noHintError = noHintExecution.asErr.error
+  assert(noHintError.isModule)
+  expect(api.errors.broker.TaskNotInWorkload.is(noHintError.asModule)).toBe(true)
+
+  // 5. dry-run `enable_auto_renew` with a hint pointing at no renewal, and check `NotAllowed`
+  const badHintResult = await dryRunAsSigned(
+    coretimeClient,
+    sovereignAccount,
+    api.tx.broker.enableAutoRenew(emptyCore, task, workloadEndHint),
+  )
+  assert(badHintResult.isOk, 'dry run API call should succeed')
+  const badHintExecution = badHintResult.asOk.executionResult
+  assert(badHintExecution.isErr, '`enable_auto_renew` with a hint pointing at no renewal should fail')
+  const badHintError = badHintExecution.asErr.error
+  assert(badHintError.isModule)
+  expect(api.errors.broker.NotAllowed.is(badHintError.asModule)).toBe(true)
+
+  // 6. dry-run `enable_auto_renew` for the third core with its renewal as the hint, and check `TaskNotInWorkload`
+
+  // A task may only set up auto-renewal for a renewal of its own workload, which it will be charged for.
+  const otherWorkloadResult = await dryRunAsSigned(
+    coretimeClient,
+    sovereignAccount,
+    api.tx.broker.enableAutoRenew(otherWorkloadCore, task, workloadEndHint),
+  )
+  assert(otherWorkloadResult.isOk, 'dry run API call should succeed')
+  const otherWorkloadExecution = otherWorkloadResult.asOk.executionResult
+  assert(otherWorkloadExecution.isErr, "`enable_auto_renew` for another task's workload should fail")
+  const otherWorkloadError = otherWorkloadExecution.asErr.error
+  assert(otherWorkloadError.isModule)
+  expect(api.errors.broker.TaskNotInWorkload.is(otherWorkloadError.asModule)).toBe(true)
+
+  // 7. dry-run `enable_auto_renew` for the second core with its renewal as the hint, and check that it succeeds
+
+  // This shows the call is valid, so the errors in the next two steps come from the state they change.
+  const enableTx = api.tx.broker.enableAutoRenew(renewableCore, task, workloadEndHint)
+  const validResult = await dryRunAsSigned(coretimeClient, sovereignAccount, enableTx)
+  assert(validResult.isOk, 'dry run API call should succeed')
+  expect(validResult.asOk.executionResult.isOk, '`enable_auto_renew` with a valid hint should succeed').toBe(true)
+
+  // 8. fill `AutoRenewals` to `MaxAutoRenewals`, dry-run the same call, and check `TooManyAutoRenewals`
+
+  // Entries are kept sorted by core, so the filler entries use the cores from 0 up.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      AutoRenewals: Array.from({ length: maxAutoRenewals }, (_, core) => ({
+        core,
+        task: otherTask,
+        nextRenewal: workloadEndHint,
+      })),
+    },
+  })
+  expect((await api.query.broker.autoRenewals()).length).toBe(maxAutoRenewals)
+
+  const tooManyResult = await dryRunAsSigned(coretimeClient, sovereignAccount, enableTx)
+  assert(tooManyResult.isOk, 'dry run API call should succeed')
+  const tooManyExecution = tooManyResult.asOk.executionResult
+  assert(tooManyExecution.isErr, '`enable_auto_renew` with a full list should fail')
+  const tooManyError = tooManyExecution.asErr.error
+  assert(tooManyError.isModule)
+  expect(api.errors.broker.TooManyAutoRenewals.is(tooManyError.asModule)).toBe(true)
+
+  // 9. remove `SaleInfo` from storage, dry-run the same call, and check `NoSales`
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      SaleInfo: null,
+    },
+  })
+  expect((await api.query.broker.saleInfo()).isNone).toBe(true)
+
+  const noSalesResult = await dryRunAsSigned(coretimeClient, sovereignAccount, enableTx)
+  assert(noSalesResult.isOk, 'dry run API call should succeed')
+  const noSalesExecution = noSalesResult.asOk.executionResult
+  assert(noSalesExecution.isErr, '`enable_auto_renew` with no sale should fail')
+  const noSalesError = noSalesExecution.asErr.error
+  assert(noSalesError.isModule)
+  expect(api.errors.broker.NoSales.is(noSalesError.asModule)).toBe(true)
 }
 
 /// -------
@@ -2693,13 +2953,11 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'auto-renewal changes by a non-sovereign account fail',
             testFn: async () => await autoRenewalWrongCallerTest(coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
             label: 'auto-renewal state errors',
-            testFn: async () => await autoRenewalStateErrorsTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await autoRenewalStateErrorsTest(coretimeClient),
           },
         ],
       },
