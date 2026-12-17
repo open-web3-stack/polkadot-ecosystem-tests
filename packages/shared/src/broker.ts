@@ -26,9 +26,11 @@ import type { SubmittableExtrinsic } from '@polkadot/api/types'
 import type { Result, u16, u32, Vec } from '@polkadot/types'
 import type {
   PalletBrokerScheduleItem,
+  PolkadotRuntimeParachainsConfigurationHostConfiguration,
   XcmRuntimeApisDryRunCallDryRunEffects,
   XcmRuntimeApisDryRunError,
 } from '@polkadot/types/lookup'
+import type { ITuple } from '@polkadot/types/types'
 import { stringToU8a, u8aConcat } from '@polkadot/util'
 import type { HexString } from '@polkadot/util/types'
 import { encodeAddress } from '@polkadot/util-crypto'
@@ -3024,10 +3026,71 @@ async function dropRenewalTest(coretimeClient: Client<any, any>) {
  *
  * 1. dispatch `request_core_count` as `Root`, and check `CoreCountRequested { coreCount }`
  * 2. build a relay block, and check that the relay processed the coretime chain's UMP message
- * 3. check that the relay's pending configuration holds the requested core count
+ * 3. check that the relay's pending configuration for the session after next holds the requested core count
  */
-async function coreCountRequestReachesRelayTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function coreCountRequestReachesRelayTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const relayApi = relayClient.api
+  const coretimeParaId = coretimeClient.config.paraId
+  const coreCount = 200
+  const activeConfig =
+    (await relayApi.query.configuration.activeConfig()) as PolkadotRuntimeParachainsConfigurationHostConfiguration
+  assert(
+    activeConfig.schedulerParams.numCores.toNumber() !== coreCount,
+    'the requested core count should differ from the relay active one',
+  )
+
+  // 1. dispatch `request_core_count` as `Root`, and check `CoreCountRequested { coreCount }`
+
+  // The broker sends the request to the relay as `coretime.request_core_count`, in an XCM from the coretime
+  // chain.
+  const requestTx = api.tx.broker.requestCoreCount(coreCount)
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, requestTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  await checkSystemEvents(coretimeClient, 'broker').toMatchSnapshot('events after core count request via XCM')
+
+  const events = await api.query.system.events()
+  const requestedEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'CoreCountRequested',
+  )
+  expect(requestedEvents.length, '`request_core_count` should emit one `CoreCountRequested`').toBe(1)
+  const requested = requestedEvents[0].event
+  assert(api.events.broker.CoreCountRequested.is(requested))
+  expect(requested.data.coreCount.toNumber()).toBe(coreCount)
+
+  // 2. build a relay block, and check that the relay processed the coretime chain's UMP message
+  await relayClient.dev.newBlock()
+
+  // The message ID and weight depend on the encoded message.
+  await checkSystemEvents(relayClient, 'messageQueue')
+    .redact({ hex: true, number: 1 })
+    .toMatchSnapshot('relay events after the core count request arrives')
+
+  const relayEvents = await relayApi.query.system.events()
+  const processedEvents = relayEvents.filter(
+    ({ event }) =>
+      event.section === 'messageQueue' &&
+      event.method === 'Processed' &&
+      JSON.stringify(event.data[1].toJSON()) === JSON.stringify({ ump: { para: coretimeParaId } }),
+  )
+  expect(processedEvents.length, 'the relay should process one message from the coretime chain').toBe(1)
+  const processed = processedEvents[0].event
+  assert(relayApi.events.messageQueue.Processed.is(processed))
+  expect(processed.data.success.isTrue).toBe(true)
+
+  // 3. check that the relay's pending configuration for the session after next holds the requested core count
+
+  // Configuration changes take effect two sessions after they are scheduled.
+  const currentSessionIndex = (await relayApi.query.session.currentIndex()).toNumber()
+  const pendingConfigs = (await relayApi.query.configuration.pendingConfigs()) as Vec<
+    ITuple<[u32, PolkadotRuntimeParachainsConfigurationHostConfiguration]>
+  >
+  const scheduled = pendingConfigs.find(([session]) => session.toNumber() === currentSessionIndex + 2)
+  assert(scheduled, 'the relay should have a pending configuration for the session after next')
+  expect(scheduled[1].schedulerParams.numCores.toNumber()).toBe(coreCount)
 }
 
 /// -------
@@ -3095,8 +3158,6 @@ export function baseBrokerE2ETests<
   let relayClient!: Client<TCustomRelay, TInitStoragesRelay>
   let coretimeClient!: Client<TCustomPara, TInitStoragesPara>
   let restoreSnapshot: () => Promise<void>
-
-  const notImplemented = { skip: true }
 
   return {
     kind: 'describe',
@@ -3291,7 +3352,6 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'core count request reaches the relay chain',
             testFn: async () => await coreCountRequestReachesRelayTest(relayClient, coretimeClient),
-            flags: notImplemented,
           },
         ],
       },
