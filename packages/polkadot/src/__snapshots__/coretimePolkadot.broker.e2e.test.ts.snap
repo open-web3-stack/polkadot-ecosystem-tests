@@ -664,6 +664,56 @@ exports[`Polkadot Coretime Broker > assignment and pool > pool a region > events
 ]
 `;
 
+exports[`Polkadot Coretime Broker > auto-renewal > auto-renewal changes by a non-sovereign account fail > events when Alice disables auto-renewal for a task 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1e000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > auto-renewal > auto-renewal changes by a non-sovereign account fail > events when Alice enables auto-renewal for a task 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1e000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 2000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Polkadot Coretime Broker > auto-renewal > disable and re-enable auto-renewal as the task sovereign account > events after disabling auto-renewal as the sovereign account 1`] = `
 [
   {
