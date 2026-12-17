@@ -664,6 +664,46 @@ exports[`Kusama Coretime Broker > assignment and pool > pool a region > events w
 ]
 `;
 
+exports[`Kusama Coretime Broker > auto-renewal > disable and re-enable auto-renewal as the task sovereign account > events after disabling auto-renewal as the sovereign account 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "task": "(rounded 10000)",
+    },
+    "method": "AutoRenewalDisabled",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "result": "Ok",
+    },
+    "method": "DispatchedAs",
+    "section": "utility",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > auto-renewal > disable and re-enable auto-renewal as the task sovereign account > events after enabling auto-renewal as the sovereign account 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "task": "(rounded 10000)",
+    },
+    "method": "AutoRenewalEnabled",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "result": "Ok",
+    },
+    "method": "DispatchedAs",
+    "section": "utility",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > call filter > filtered broker calls fail with CallFiltered > events of filtered broker calls 1`] = `
 [
   {
