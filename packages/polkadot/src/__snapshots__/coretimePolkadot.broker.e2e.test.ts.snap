@@ -363,6 +363,7 @@ exports[`Polkadot Coretime Broker > admin calls > start sales > events after sta
       "leadinLength": "(rounded 200000)",
       "regionBegin": "(redacted)",
       "regionEnd": "(redacted)",
+      "saleIndex": 1,
       "saleStart": "(redacted)",
       "startPrice": 100000000000000,
     },

@@ -363,6 +363,7 @@ exports[`Kusama Coretime Broker > admin calls > start sales > events after start
       "leadinLength": "(rounded 100000)",
       "regionBegin": "(redacted)",
       "regionEnd": "(redacted)",
+      "saleIndex": 1,
       "saleStart": "(redacted)",
       "startPrice": 100000000000000,
     },
@@ -892,7 +893,7 @@ exports[`Kusama Coretime Broker > cleanup > drop an expired potential renewal > 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -917,7 +918,7 @@ exports[`Kusama Coretime Broker > cleanup > drop an expired potential renewal > 
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -959,7 +960,7 @@ exports[`Kusama Coretime Broker > cleanup > drop an expired region > events when
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -984,7 +985,7 @@ exports[`Kusama Coretime Broker > cleanup > drop an expired region > events when
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
