@@ -2256,20 +2256,132 @@ async function claimRevenueTest(coretimeClient: Client<any, any>) {
 /// -------
 
 /**
- * Test disabling and re-enabling auto-renewal on a live record.
+ * Test disabling and re-enabling auto-renewal.
  *
- * 1. pick a live `AutoRenewals` entry `{ core, task }`
+ * 1. write an `AutoRenewals` entry `{ core, task, nextRenewal }` after the live ones, and a `PotentialRenewals`
+ *    entry for that core at a future timeslice to serve as the workload end hint
  * 2. disable auto-renewal as the task's sovereign account, and check `AutoRenewalDisabled { core, task }`.
- *    The sovereign account is `"sibl"` followed by the task ID as a little-endian `u32`, zero-padded to
- *    32 bytes. Dispatch as it with `utility.dispatchAs`, sent as `Root`; errors then surface in
- *    `utility.DispatchedAs { result }`
- * 3. check that the entry is gone
- * 4. enable auto-renewal as the sovereign account, with the workload end hint taken from `PotentialRenewals`,
- *    and check `AutoRenewalEnabled { core, task }`
- * 5. check that the entry is back
+ * 3. check that the entry is gone and the live entries are untouched
+ * 4. enable auto-renewal as the sovereign account, with the workload end hint, and check
+ *    `AutoRenewalEnabled { core, task }`
+ * 5. check that the entry is back, with the hint as its next renewal
  */
-async function autoRenewalDisableEnableTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function autoRenewalDisableEnableTest(relayClient: Client<any, any>, coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+
+  // Auto-renewal is only enabled by a parachain's sovereign account, which no test key controls, so the entries
+  // are written directly and the calls are dispatched as the account by `Root`.
+  const core = 999
+  const task = 9999
+  const workloadEndHint = 1_000_000
+  const renewalRecord = {
+    price: 10_000_000_000n,
+    completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: task } }] },
+  }
+
+  // A sibling parachain's sovereign account is `sibl`, the parachain ID as a little-endian `u32`, and zeros up
+  // to 32 bytes.
+  const sovereignSeed = u8aConcat(stringToU8a('sibl'), api.createType('u32', task).toU8a())
+  const sovereignAccount = encodeAddress(
+    u8aConcat(sovereignSeed, new Uint8Array(32 - sovereignSeed.length)),
+    addressEncoding,
+  )
+
+  // 1. write an `AutoRenewals` entry `{ core, task, nextRenewal }` after the live ones, and a `PotentialRenewals`
+  //    entry for that core at a future timeslice to serve as the workload end hint
+  const liveAutoRenewals = (await api.query.broker.autoRenewals()).toJSON() as {
+    core: number
+    task: number
+    nextRenewal: number
+  }[]
+  const maxAutoRenewals = api.consts.broker.maxAutoRenewals.toNumber()
+  assert(liveAutoRenewals.length < maxAutoRenewals, '`AutoRenewals` should have room for one more entry')
+  const autoRenewal = { core, task, nextRenewal: workloadEndHint }
+
+  // With a renewal at the sale's region start, enabling would renew the core at once and charge the sovereign
+  // account; only the hint's renewal is written, so enabling just records the auto-renewal.
+  const saleInfo = (await api.query.broker.saleInfo()).unwrap()
+  expect((await api.query.broker.potentialRenewals({ core, when: saleInfo.regionBegin })).isNone).toBe(true)
+
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      AutoRenewals: [...liveAutoRenewals, autoRenewal],
+      PotentialRenewals: [[[{ core, when: workloadEndHint }], renewalRecord]],
+    },
+  })
+
+  const autoRenewalsBefore = (await api.query.broker.autoRenewals()).toJSON()
+  expect(autoRenewalsBefore).toEqual([...liveAutoRenewals, autoRenewal])
+
+  // 2. disable auto-renewal as the task's sovereign account, and check `AutoRenewalDisabled { core, task }`
+  const disableTx = api.tx.utility.dispatchAs(
+    { system: { Signed: sovereignAccount } },
+    api.tx.broker.disableAutoRenew(core, task),
+  )
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, disableTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  await checkSystemEvents(coretimeClient, 'broker', 'utility').toMatchSnapshot(
+    'events after disabling auto-renewal as the sovereign account',
+  )
+
+  let events = await api.query.system.events()
+  let dispatchedAsEvents = events.filter(({ event }) => event.section === 'utility' && event.method === 'DispatchedAs')
+  expect(dispatchedAsEvents.length, '`dispatch_as` should emit one `DispatchedAs`').toBe(1)
+  const disableDispatched = dispatchedAsEvents[0].event
+  assert(api.events.utility.DispatchedAs.is(disableDispatched))
+  expect(disableDispatched.data.result.isOk, '`disable_auto_renew` should succeed').toBe(true)
+
+  const disabledEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'AutoRenewalDisabled',
+  )
+  expect(disabledEvents.length, '`disable_auto_renew` should emit one `AutoRenewalDisabled`').toBe(1)
+  const disabled = disabledEvents[0].event
+  assert(api.events.broker.AutoRenewalDisabled.is(disabled))
+  expect(disabled.data.core.toNumber()).toBe(core)
+  expect(disabled.data.task.toNumber()).toBe(task)
+
+  // 3. check that the entry is gone and the live entries are untouched
+  expect((await api.query.broker.autoRenewals()).toJSON()).toEqual(liveAutoRenewals)
+
+  // 4. enable auto-renewal as the sovereign account, with the workload end hint, and check
+  //    `AutoRenewalEnabled { core, task }`
+  const enableTx = api.tx.utility.dispatchAs(
+    { system: { Signed: sovereignAccount } },
+    api.tx.broker.enableAutoRenew(core, task, workloadEndHint),
+  )
+  await sendXcmFromRelayToCoretime(relayClient, coretimeClient, enableTx.method.toHex())
+
+  await relayClient.dev.newBlock()
+  await coretimeClient.dev.newBlock()
+
+  await checkSystemEvents(coretimeClient, 'broker', 'utility').toMatchSnapshot(
+    'events after enabling auto-renewal as the sovereign account',
+  )
+
+  events = await api.query.system.events()
+  dispatchedAsEvents = events.filter(({ event }) => event.section === 'utility' && event.method === 'DispatchedAs')
+  expect(dispatchedAsEvents.length, '`dispatch_as` should emit one `DispatchedAs`').toBe(1)
+  const enableDispatched = dispatchedAsEvents[0].event
+  assert(api.events.utility.DispatchedAs.is(enableDispatched))
+  expect(enableDispatched.data.result.isOk, '`enable_auto_renew` should succeed').toBe(true)
+
+  const enabledEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'AutoRenewalEnabled',
+  )
+  expect(enabledEvents.length, '`enable_auto_renew` should emit one `AutoRenewalEnabled`').toBe(1)
+  const enabled = enabledEvents[0].event
+  assert(api.events.broker.AutoRenewalEnabled.is(enabled))
+  expect(enabled.data.core.toNumber()).toBe(core)
+  expect(enabled.data.task.toNumber()).toBe(task)
+
+  // 5. check that the entry is back, with the hint as its next renewal
+
+  // Entries are kept sorted by core, so the new one is last again.
+  expect((await api.query.broker.autoRenewals()).toJSON()).toEqual([...liveAutoRenewals, autoRenewal])
 }
 
 /**
@@ -2576,7 +2688,6 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'disable and re-enable auto-renewal as the task sovereign account',
             testFn: async () => await autoRenewalDisableEnableTest(relayClient, coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
