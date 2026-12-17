@@ -2103,18 +2103,152 @@ async function poolTest(coretimeClient: Client<any, any>) {
 /**
  * Test revenue claiming from the instantaneous pool.
  *
- * 1. inject a pool contribution and a matching `InstaPoolHistory` entry at a committed timeslice, and fund the
- *    broker pallet account
- * 2. dispatch `notify_revenue` for that timeslice as `Root`
- * 3. build another coretime block, and check `ClaimsReady`
- * 4. claim revenue for the region, and check `RevenueClaimBegun`, `RevenueClaimItem` and
- *    `RevenueClaimPaid { who, amount, next }`
- * 5. check that the payee's balance rose by `amount`
- * 6. claim with zero timeslices, and check `NoClaimTimeslices`
- * 7. claim for a region with no contribution, and check `UnknownContribution`
+ * 1. write a pool contribution for a whole-core region two timeslices long with Bob as payee, an `InstaPoolHistory`
+ *    entry with a payout for each of its timeslices, and fund the broker pallet account and Charlie
+ * 2. claim one timeslice for the region as Charlie, and check `RevenueClaimBegun { region, maxTimeslices }`,
+ *    `RevenueClaimItem { when, amount }` and `RevenueClaimPaid { who, amount, next }`
+ * 3. check that the contribution moved to the region's next timeslice, and that the first history entry keeps the
+ *    other contributors' share
+ * 4. claim the rest for the next region as Charlie, and check that `RevenueClaimPaid` has no `next`
+ * 5. check that the contribution and the second history entry are gone, and that Bob's balance rose by both
+ *    payouts
+ * 6. claim with zero timeslices as Charlie, and check `NoClaimTimeslices`
+ * 7. claim for the original region again as Charlie, and check `UnknownContribution`
  */
-async function claimRevenueTest(_relayClient: Client<any, any>, _coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function claimRevenueTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const bob = testAccounts.bob
+  const charlie = testAccounts.charlie
+
+  // A contribution and its payouts only arise from a pooled region over many timeslices, followed by revenue
+  // reports from the relay, so they are written directly; reported revenue becoming a payout is covered by the
+  // `notify_revenue` test. Fixed past timeslices keep the snapshots stable.
+  const firstWhen = 1000
+  const regionId = { begin: firstWhen, core: 999, mask: FULL_CORE_MASK }
+  const nextRegionId = { ...regionId, begin: firstWhen + 1 }
+  const payout = 10_000_000_000n
+  // In the first timeslice, the region's 80 core mask bits are half of the private contributions, so it earns
+  // half the payout and the rest stays for the other contributors. In the second, it is the only contributor.
+  const firstShare = payout / 2n
+  const secondShare = payout
+
+  // The broker pallet account is `modl` and the 8-byte pallet id, padded with zeros to 32 bytes.
+  const brokerSeed = u8aConcat(stringToU8a('modl'), api.consts.broker.palletId.toU8a())
+  const brokerAccount = encodeAddress(u8aConcat(brokerSeed, new Uint8Array(32 - brokerSeed.length)), addressEncoding)
+
+  // 1. write a pool contribution for a whole-core region two timeslices long with Bob as payee, an
+  //    `InstaPoolHistory` entry with a payout for each of its timeslices, and fund the broker pallet account and
+  //    Charlie
+
+  // Payouts are paid from the broker pallet account. `claim_revenue` can be called by anyone, and pays the payee,
+  // so Charlie claims on Bob's behalf; a failed claim pays fees, so Charlie needs funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      InstaPoolContribution: [[[regionId], { length: 2, payee: bob.address }]],
+      InstaPoolHistory: [
+        [[firstWhen], { privateContributions: 160, systemContributions: 0, maybePayout: payout.toString() }],
+        [[firstWhen + 1], { privateContributions: 80, systemContributions: 0, maybePayout: payout.toString() }],
+      ],
+    },
+    System: {
+      account: [
+        [[brokerAccount], { providers: 1, data: { free: (payout * 100n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  expect((await api.query.broker.instaPoolContribution(regionId)).isSome).toBe(true)
+  const bobFreeBefore = (await api.query.system.account(bob.address)).data.free.toBigInt()
+
+  // 2. claim one timeslice for the region as Charlie, and check `RevenueClaimBegun { region, maxTimeslices }`,
+  //    `RevenueClaimItem { when, amount }` and `RevenueClaimPaid { who, amount, next }`
+  const firstClaimEvents = await sendTransaction(api.tx.broker.claimRevenue(regionId, 1).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(firstClaimEvents, 'broker').toMatchSnapshot('events when Charlie claims one timeslice of revenue')
+
+  let events = await api.query.system.events()
+  const claimBegunEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'RevenueClaimBegun',
+  )
+  expect(claimBegunEvents.length, '`claim_revenue` should emit one `RevenueClaimBegun`').toBe(1)
+  const claimBegun = claimBegunEvents[0].event
+  assert(api.events.broker.RevenueClaimBegun.is(claimBegun))
+  expect(claimBegun.data.region.toJSON()).toEqual(regionId)
+  expect(claimBegun.data.maxTimeslices.toNumber()).toBe(1)
+
+  const claimItemEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'RevenueClaimItem',
+  )
+  expect(claimItemEvents.length, 'one timeslice with a payout should emit one `RevenueClaimItem`').toBe(1)
+  const claimItem = claimItemEvents[0].event
+  assert(api.events.broker.RevenueClaimItem.is(claimItem))
+  expect(claimItem.data.when.toNumber()).toBe(firstWhen)
+  expect(claimItem.data.amount.toBigInt()).toBe(firstShare)
+
+  let claimPaidEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'RevenueClaimPaid')
+  expect(claimPaidEvents.length, '`claim_revenue` should emit one `RevenueClaimPaid`').toBe(1)
+  const firstClaimPaid = claimPaidEvents[0].event
+  assert(api.events.broker.RevenueClaimPaid.is(firstClaimPaid))
+  expect(firstClaimPaid.data.who.toString()).toBe(encodeAddress(bob.address, addressEncoding))
+  expect(firstClaimPaid.data.amount.toBigInt()).toBe(firstShare)
+  // One timeslice of the region is left, so the claim names the region to continue from.
+  expect(firstClaimPaid.data.next.unwrap().toJSON()).toEqual(nextRegionId)
+
+  // 3. check that the contribution moved to the region's next timeslice, and that the first history entry keeps the
+  //    other contributors' share
+  expect((await api.query.broker.instaPoolContribution(regionId)).isNone).toBe(true)
+  const nextContribution = await api.query.broker.instaPoolContribution(nextRegionId)
+  assert(nextContribution.isSome, '`InstaPoolContribution` should hold the rest of the contribution')
+  expect(nextContribution.unwrap().length.toNumber()).toBe(1)
+  expect(nextContribution.unwrap().payee.toString()).toBe(encodeAddress(bob.address, addressEncoding))
+
+  const firstHistory = await api.query.broker.instaPoolHistory(firstWhen)
+  assert(firstHistory.isSome, '`InstaPoolHistory` should keep the share of the other contributors')
+  expect(firstHistory.unwrap().privateContributions.toNumber()).toBe(80)
+  expect(firstHistory.unwrap().maybePayout.unwrap().toBigInt()).toBe(payout - firstShare)
+
+  // 4. claim the rest for the next region as Charlie, and check that `RevenueClaimPaid` has no `next`
+  const secondClaimEvents = await sendTransaction(api.tx.broker.claimRevenue(nextRegionId, 5).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(secondClaimEvents, 'broker').toMatchSnapshot('events when Charlie claims the rest of the revenue')
+
+  events = await api.query.system.events()
+  claimPaidEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'RevenueClaimPaid')
+  expect(claimPaidEvents.length, '`claim_revenue` should emit one `RevenueClaimPaid`').toBe(1)
+  const secondClaimPaid = claimPaidEvents[0].event
+  assert(api.events.broker.RevenueClaimPaid.is(secondClaimPaid))
+  expect(secondClaimPaid.data.who.toString()).toBe(encodeAddress(bob.address, addressEncoding))
+  expect(secondClaimPaid.data.amount.toBigInt()).toBe(secondShare)
+  expect(secondClaimPaid.data.next.isNone).toBe(true)
+
+  // 5. check that the contribution and the second history entry are gone, and that Bob's balance rose by both
+  //    payouts
+  expect((await api.query.broker.instaPoolContribution(nextRegionId)).isNone).toBe(true)
+  // The region was the only contributor in the second timeslice, so nothing is left to claim there.
+  expect((await api.query.broker.instaPoolHistory(firstWhen + 1)).isNone).toBe(true)
+
+  const bobFreeAfter = (await api.query.system.account(bob.address)).data.free.toBigInt()
+  expect(bobFreeAfter - bobFreeBefore).toBe(firstShare + secondShare)
+
+  // 6. claim with zero timeslices as Charlie, and check `NoClaimTimeslices`
+  const noTimeslicesEvents = await sendTransaction(api.tx.broker.claimRevenue(nextRegionId, 0).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(noTimeslicesEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when claiming zero timeslices of revenue fails')
+
+  // 7. claim for the original region again as Charlie, and check `UnknownContribution`
+  const unknownEvents = await sendTransaction(api.tx.broker.claimRevenue(regionId, 1).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when claiming revenue with no contribution fails')
 }
 
 /// -------
@@ -2430,8 +2564,7 @@ export function baseBrokerE2ETests<
           {
             kind: 'test',
             label: 'claim revenue from the instantaneous pool',
-            testFn: async () => await claimRevenueTest(relayClient, coretimeClient),
-            flags: notImplemented,
+            testFn: async () => await claimRevenueTest(coretimeClient),
           },
         ],
       },
