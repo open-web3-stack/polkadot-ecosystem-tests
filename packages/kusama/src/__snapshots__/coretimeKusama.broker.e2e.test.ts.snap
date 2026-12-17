@@ -475,6 +475,128 @@ exports[`Kusama Coretime Broker > assignment and pool > assign a region provisio
 ]
 `;
 
+exports[`Kusama Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when Charlie claims one timeslice of revenue 1`] = `
+[
+  {
+    "data": {
+      "maxTimeslices": 1,
+      "region": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RevenueClaimBegun",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 5000000000,
+      "when": 1000,
+    },
+    "method": "RevenueClaimItem",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 5000000000,
+      "next": {
+        "begin": "(rounded 1000)",
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "who": "EvvS4HELEC1nxVHsjYUsPvypd2kXeu78AguyiSN7kV2pTnk",
+    },
+    "method": "RevenueClaimPaid",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when Charlie claims the rest of the revenue 1`] = `
+[
+  {
+    "data": {
+      "maxTimeslices": 5,
+      "region": {
+        "begin": "(rounded 1000)",
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RevenueClaimBegun",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 10000000000,
+      "when": "(rounded 1000)",
+    },
+    "method": "RevenueClaimItem",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 10000000000,
+      "next": null,
+      "who": "EvvS4HELEC1nxVHsjYUsPvypd2kXeu78AguyiSN7kV2pTnk",
+    },
+    "method": "RevenueClaimPaid",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when claiming revenue with no contribution fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x15000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when claiming zero timeslices of revenue fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1d000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > assignment and pool > pool a region > events when Alice pools a region 1`] = `
 [
   {
