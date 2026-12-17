@@ -1057,6 +1057,40 @@ exports[`Kusama Coretime Broker > cleanup > drop expired pool history > events w
 ]
 `;
 
+exports[`Kusama Coretime Broker > cross-chain > core count request reaches the relay chain > events after core count request via XCM 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 200,
+    },
+    "method": "CoreCountRequested",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Kusama Coretime Broker > cross-chain > core count request reaches the relay chain > relay events after the core count request arrives 1`] = `
+[
+  {
+    "data": {
+      "id": "(hash)",
+      "origin": {
+        "Ump": {
+          "Para": "(rounded 1000)",
+        },
+      },
+      "success": true,
+      "weightUsed": {
+        "proofSize": "(rounded 2000)",
+        "refTime": "(rounded 200000000)",
+      },
+    },
+    "method": "Processed",
+    "section": "messageQueue",
+  },
+]
+`;
+
 exports[`Kusama Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when Alice purchases a region 1`] = `
 [
   {
