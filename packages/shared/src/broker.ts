@@ -2673,50 +2673,346 @@ async function autoRenewalStateErrorsTest(coretimeClient: Client<any, any>) {
 /**
  * Test `drop_region`.
  *
- * 1. inject a region that ended at or before the last committed timeslice
- * 2. drop it as Charlie, and check `RegionDropped { regionId, duration }`
- * 3. check that the region is gone
- * 4. drop a region that has not ended, and check `StillValid`
- * 5. drop an unknown region, and check `UnknownRegion`
+ * 1. write a region that ended long before the last committed timeslice, and one that has not ended, into
+ *    `Regions`, and fund Charlie
+ * 2. drop the ended region as Charlie, and check `RegionDropped { regionId, duration }`
+ * 3. check that the ended region is gone
+ * 4. drop the region that has not ended as Charlie, and check `StillValid`
+ * 5. drop an unknown region as Charlie, and check `UnknownRegion`
  */
-async function dropRegionTest(_coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function dropRegionTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const alice = testAccounts.alice
+  const charlie = testAccounts.charlie
+
+  // Fixed values keep the snapshots stable. The core index is above the live core count. One region ends at a
+  // timeslice long past and the other begins far past the live one, so the dropped region is expired and the
+  // other is not, whatever the live timeslice.
+  const duration = 5040
+  const expiredRegionId = { begin: 1000, core: 999, mask: FULL_CORE_MASK }
+  const expiredRegion = { end: expiredRegionId.begin + duration, owner: alice.address, paid: null }
+  const validRegionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const validRegion = { end: validRegionId.begin + duration, owner: alice.address, paid: null }
+  const unknownRegionId = { begin: 1000, core: 997, mask: FULL_CORE_MASK }
+
+  // 1. write a region that ended long before the last committed timeslice, and one that has not ended, into
+  //    `Regions`, and fund Charlie
+
+  // Anyone may drop an expired region. A failed drop pays fees, so Charlie needs funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      Regions: [
+        [[expiredRegionId], expiredRegion],
+        [[validRegionId], validRegion],
+      ],
+    },
+    System: {
+      account: [[[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }]],
+    },
+  })
+
+  const status = (await api.query.broker.status()).unwrap()
+  expect(status.lastCommittedTimeslice.toNumber()).toBeGreaterThanOrEqual(expiredRegion.end)
+  expect(status.lastCommittedTimeslice.toNumber()).toBeLessThan(validRegion.end)
+  expect((await api.query.broker.regions(unknownRegionId)).isNone).toBe(true)
+
+  // 2. drop the ended region as Charlie, and check `RegionDropped { regionId, duration }`
+  const dropEvents = await sendTransaction(api.tx.broker.dropRegion(expiredRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(dropEvents, 'broker').toMatchSnapshot('events when Charlie drops an expired region')
+
+  const events = await api.query.system.events()
+  const droppedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'RegionDropped')
+  expect(droppedEvents.length, '`drop_region` should emit one `RegionDropped`').toBe(1)
+  const dropped = droppedEvents[0].event
+  assert(api.events.broker.RegionDropped.is(dropped))
+  expect(dropped.data.regionId.toJSON()).toEqual(expiredRegionId)
+  expect(dropped.data.duration.toNumber()).toBe(duration)
+
+  // 3. check that the ended region is gone
+  expect((await api.query.broker.regions(expiredRegionId)).isNone).toBe(true)
+  expect((await api.query.broker.regions(validRegionId)).isSome).toBe(true)
+
+  // 4. drop the region that has not ended as Charlie, and check `StillValid`
+  const stillValidEvents = await sendTransaction(api.tx.broker.dropRegion(validRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(stillValidEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping a region that has not ended fails')
+
+  // 5. drop an unknown region as Charlie, and check `UnknownRegion`
+  const unknownEvents = await sendTransaction(api.tx.broker.dropRegion(unknownRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping an unknown region fails')
 }
 
 /**
  * Test `drop_contribution`.
  *
- * 1. inject a pool contribution whose end plus the contribution timeout precedes the last committed timeslice
- * 2. drop it as Charlie, and check `ContributionDropped { regionId }`
- * 3. drop a contribution still within the timeout, and check `StillValid`
- * 4. drop an unknown contribution, and check `UnknownContribution`
+ * 1. write a pool contribution whose end plus the contribution timeout is before the current timeslice, and one
+ *    whose region has not ended, into `InstaPoolContribution`, and fund Charlie
+ * 2. drop the expired contribution as Charlie, and check `ContributionDropped { regionId }`
+ * 3. check that the expired contribution is gone
+ * 4. drop the contribution whose region has not ended as Charlie, and check `StillValid`
+ * 5. drop an unknown contribution as Charlie, and check `UnknownContribution`
  */
-async function dropContributionTest(_coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function dropContributionTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const bob = testAccounts.bob
+  const charlie = testAccounts.charlie
+
+  // Fixed values keep the snapshots stable. The core index is above the live core count. One contribution's region
+  // ends at a timeslice long past and the other's begins far past the live one.
+  const length = 5040
+  const expiredRegionId = { begin: 1000, core: 999, mask: FULL_CORE_MASK }
+  const validRegionId = { begin: 1_000_000, core: 999, mask: FULL_CORE_MASK }
+  const unknownRegionId = { begin: 1000, core: 997, mask: FULL_CORE_MASK }
+
+  // 1. write a pool contribution whose end plus the contribution timeout is before the current timeslice, and one
+  //    whose region has not ended, into `InstaPoolContribution`, and fund Charlie
+
+  // Anyone may drop an expired contribution. A failed drop pays fees, so Charlie needs funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      InstaPoolContribution: [
+        [[expiredRegionId], { length, payee: bob.address }],
+        [[validRegionId], { length, payee: bob.address }],
+      ],
+    },
+    System: {
+      account: [[[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }]],
+    },
+  })
+
+  // A contribution expires once the contribution timeout has passed after its region's end.
+  const config = (await api.query.broker.configuration()).unwrap()
+  const status = (await api.query.broker.status()).unwrap()
+  const contributionTimeout = config.contributionTimeout.toNumber()
+  expect(status.lastTimeslice.toNumber()).toBeGreaterThanOrEqual(expiredRegionId.begin + length + contributionTimeout)
+  expect(status.lastTimeslice.toNumber()).toBeLessThan(validRegionId.begin + length + contributionTimeout)
+  expect((await api.query.broker.instaPoolContribution(unknownRegionId)).isNone).toBe(true)
+
+  // 2. drop the expired contribution as Charlie, and check `ContributionDropped { regionId }`
+  const dropEvents = await sendTransaction(api.tx.broker.dropContribution(expiredRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(dropEvents, 'broker').toMatchSnapshot('events when Charlie drops an expired contribution')
+
+  const events = await api.query.system.events()
+  const droppedEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'ContributionDropped',
+  )
+  expect(droppedEvents.length, '`drop_contribution` should emit one `ContributionDropped`').toBe(1)
+  const dropped = droppedEvents[0].event
+  assert(api.events.broker.ContributionDropped.is(dropped))
+  expect(dropped.data.regionId.toJSON()).toEqual(expiredRegionId)
+
+  // 3. check that the expired contribution is gone
+  expect((await api.query.broker.instaPoolContribution(expiredRegionId)).isNone).toBe(true)
+  expect((await api.query.broker.instaPoolContribution(validRegionId)).isSome).toBe(true)
+
+  // 4. drop the contribution whose region has not ended as Charlie, and check `StillValid`
+  const stillValidEvents = await sendTransaction(api.tx.broker.dropContribution(validRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(stillValidEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping a contribution that has not expired fails')
+
+  // 5. drop an unknown contribution as Charlie, and check `UnknownContribution`
+  const unknownEvents = await sendTransaction(api.tx.broker.dropContribution(unknownRegionId).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping an unknown contribution fails')
 }
 
 /**
  * Test `drop_history`.
  *
- * 1. inject an `InstaPoolHistory` entry older than the contribution timeout
- * 2. drop it as Charlie, and check `HistoryDropped { when, revenue }`
- * 3. drop a history entry within the timeout, and check `StillValid`
- * 4. drop a timeslice with no history, and check `NoHistory`
+ * 1. write an `InstaPoolHistory` entry with an unclaimed payout at a timeslice older than the contribution
+ *    timeout, and one at a future timeslice, and fund the broker pallet account and Charlie
+ * 2. drop the old entry as Charlie, and check `HistoryDropped { when, revenue }`
+ * 3. check that the old entry is gone, and that the unclaimed payout left the broker pallet account
+ * 4. drop the future entry as Charlie, and check `StillValid`
+ * 5. drop an old timeslice with no history as Charlie, and check `NoHistory`
  */
-async function dropHistoryTest(_coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function dropHistoryTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const addressEncoding = coretimeClient.config.properties.addressEncoding
+  const charlie = testAccounts.charlie
+
+  // Fixed values keep the snapshots stable. One entry is at a timeslice long past and the other far past the live
+  // one.
+  const expiredWhen = 1000
+  const validWhen = 1_000_000
+  const emptyWhen = 1001
+  const payout = 10_000_000_000n
+  const history = { privateContributions: 80, systemContributions: 0, maybePayout: payout.toString() }
+
+  // The broker pallet account is `modl` and the 8-byte pallet id, padded with zeros to 32 bytes.
+  const brokerSeed = u8aConcat(stringToU8a('modl'), api.consts.broker.palletId.toU8a())
+  const brokerAccount = encodeAddress(u8aConcat(brokerSeed, new Uint8Array(32 - brokerSeed.length)), addressEncoding)
+
+  // 1. write an `InstaPoolHistory` entry with an unclaimed payout at a timeslice older than the contribution
+  //    timeout, and one at a future timeslice, and fund the broker pallet account and Charlie
+
+  // An unclaimed payout is held in the broker pallet account until it is claimed or dropped. Anyone may drop
+  // expired history. A failed drop pays fees, so Charlie needs funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      InstaPoolHistory: [
+        [[expiredWhen], history],
+        [[validWhen], history],
+      ],
+    },
+    System: {
+      account: [
+        [[brokerAccount], { providers: 1, data: { free: (payout * 100n).toString() } }],
+        [[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }],
+      ],
+    },
+  })
+
+  // History expires once the contribution timeout has passed after its timeslice.
+  const config = (await api.query.broker.configuration()).unwrap()
+  const status = (await api.query.broker.status()).unwrap()
+  const contributionTimeout = config.contributionTimeout.toNumber()
+  expect(status.lastTimeslice.toNumber()).toBeGreaterThan(emptyWhen + contributionTimeout)
+  expect(status.lastTimeslice.toNumber()).toBeLessThanOrEqual(validWhen + contributionTimeout)
+  expect((await api.query.broker.instaPoolHistory(emptyWhen)).isNone).toBe(true)
+
+  const brokerFreeBefore = (await api.query.system.account(brokerAccount)).data.free.toBigInt()
+
+  // 2. drop the old entry as Charlie, and check `HistoryDropped { when, revenue }`
+  const dropEvents = await sendTransaction(api.tx.broker.dropHistory(expiredWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(dropEvents, 'broker').toMatchSnapshot('events when Charlie drops expired pool history')
+
+  const events = await api.query.system.events()
+  const droppedEvents = events.filter(({ event }) => event.section === 'broker' && event.method === 'HistoryDropped')
+  expect(droppedEvents.length, '`drop_history` should emit one `HistoryDropped`').toBe(1)
+  const dropped = droppedEvents[0].event
+  assert(api.events.broker.HistoryDropped.is(dropped))
+  expect(dropped.data.when.toNumber()).toBe(expiredWhen)
+  // The unclaimed payout goes to the system.
+  expect(dropped.data.revenue.toBigInt()).toBe(payout)
+
+  // 3. check that the old entry is gone, and that the unclaimed payout left the broker pallet account
+  expect((await api.query.broker.instaPoolHistory(expiredWhen)).isNone).toBe(true)
+  expect((await api.query.broker.instaPoolHistory(validWhen)).isSome).toBe(true)
+
+  const brokerFreeAfter = (await api.query.system.account(brokerAccount)).data.free.toBigInt()
+  expect(brokerFreeBefore - brokerFreeAfter).toBe(payout)
+
+  // 4. drop the future entry as Charlie, and check `StillValid`
+  const stillValidEvents = await sendTransaction(api.tx.broker.dropHistory(validWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(stillValidEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping pool history that has not expired fails')
+
+  // 5. drop an old timeslice with no history as Charlie, and check `NoHistory`
+  const noHistoryEvents = await sendTransaction(api.tx.broker.dropHistory(emptyWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(noHistoryEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping a timeslice with no pool history fails')
 }
 
 /**
  * Test `drop_renewal`.
  *
- * 1. inject a `PotentialRenewals` entry at or before the last committed timeslice
- * 2. drop it as Charlie, and check `PotentialRenewalDropped { core, when }`
- * 3. drop a live renewal at the sale's region start, and check `StillValid`
- * 4. drop an unknown renewal, and check `UnknownRenewal`
+ * 1. write a `PotentialRenewals` entry at a timeslice long before the last committed one, and one at a future
+ *    timeslice, and fund Charlie
+ * 2. drop the old entry as Charlie, and check `PotentialRenewalDropped { core, when }`
+ * 3. check that the old entry is gone
+ * 4. drop the future entry as Charlie, and check `StillValid`
+ * 5. drop an old renewal that does not exist as Charlie, and check `UnknownRenewal`
  */
-async function dropRenewalTest(_coretimeClient: Client<any, any>) {
-  throw new Error('not implemented')
+async function dropRenewalTest(coretimeClient: Client<any, any>) {
+  const api = coretimeClient.api
+  const charlie = testAccounts.charlie
+
+  // Fixed values keep the snapshots stable. The core index is above the live core count. One entry is at a
+  // timeslice long past and the other far past the live one.
+  const core = 999
+  const expiredWhen = 1000
+  const validWhen = 1_000_000
+  const unknownWhen = 1001
+  const renewalRecord = {
+    price: 10_000_000_000n,
+    completion: { Complete: [{ mask: FULL_CORE_MASK, assignment: { Task: 9999 } }] },
+  }
+
+  // 1. write a `PotentialRenewals` entry at a timeslice long before the last committed one, and one at a future
+  //    timeslice, and fund Charlie
+
+  // Anyone may drop an expired renewal. A failed drop pays fees, so Charlie needs funds.
+  await coretimeClient.dev.setStorage({
+    Broker: {
+      PotentialRenewals: [
+        [[{ core, when: expiredWhen }], renewalRecord],
+        [[{ core, when: validWhen }], renewalRecord],
+      ],
+    },
+    System: {
+      account: [[[charlie.address], { providers: 1, data: { free: (10n ** 13n).toString() } }]],
+    },
+  })
+
+  // A renewal expires once its timeslice has been committed.
+  const status = (await api.query.broker.status()).unwrap()
+  expect(status.lastCommittedTimeslice.toNumber()).toBeGreaterThanOrEqual(unknownWhen)
+  expect(status.lastCommittedTimeslice.toNumber()).toBeLessThan(validWhen)
+  expect((await api.query.broker.potentialRenewals({ core, when: unknownWhen })).isNone).toBe(true)
+
+  // 2. drop the old entry as Charlie, and check `PotentialRenewalDropped { core, when }`
+  const dropEvents = await sendTransaction(api.tx.broker.dropRenewal(core, expiredWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(dropEvents, 'broker').toMatchSnapshot('events when Charlie drops an expired renewal')
+
+  const events = await api.query.system.events()
+  const droppedEvents = events.filter(
+    ({ event }) => event.section === 'broker' && event.method === 'PotentialRenewalDropped',
+  )
+  expect(droppedEvents.length, '`drop_renewal` should emit one `PotentialRenewalDropped`').toBe(1)
+  const dropped = droppedEvents[0].event
+  assert(api.events.broker.PotentialRenewalDropped.is(dropped))
+  expect(dropped.data.core.toNumber()).toBe(core)
+  expect(dropped.data.when.toNumber()).toBe(expiredWhen)
+
+  // 3. check that the old entry is gone
+  expect((await api.query.broker.potentialRenewals({ core, when: expiredWhen })).isNone).toBe(true)
+  expect((await api.query.broker.potentialRenewals({ core, when: validWhen })).isSome).toBe(true)
+
+  // 4. drop the future entry as Charlie, and check `StillValid`
+  const stillValidEvents = await sendTransaction(api.tx.broker.dropRenewal(core, validWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(stillValidEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping a renewal that has not expired fails')
+
+  // 5. drop an old renewal that does not exist as Charlie, and check `UnknownRenewal`
+
+  // The timeslice check comes first, so the renewal must be old for the lookup to fail.
+  const unknownEvents = await sendTransaction(api.tx.broker.dropRenewal(core, unknownWhen).signAsync(charlie))
+  await coretimeClient.dev.newBlock()
+
+  await checkEvents(unknownEvents, { section: 'system', method: 'ExtrinsicFailed' })
+    .redact({ number: 1 })
+    .toMatchSnapshot('events when dropping an unknown renewal fails')
 }
 
 /// -------
@@ -2969,25 +3265,21 @@ export function baseBrokerE2ETests<
             kind: 'test',
             label: 'drop an expired region',
             testFn: async () => await dropRegionTest(coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
             label: 'drop an expired pool contribution',
             testFn: async () => await dropContributionTest(coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
             label: 'drop expired pool history',
             testFn: async () => await dropHistoryTest(coretimeClient),
-            flags: notImplemented,
           },
           {
             kind: 'test',
             label: 'drop an expired potential renewal',
             testFn: async () => await dropRenewalTest(coretimeClient),
-            flags: notImplemented,
           },
         ],
       },
