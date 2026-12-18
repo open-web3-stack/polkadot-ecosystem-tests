@@ -1,8 +1,8 @@
 {
   "polkadot": [
+    "wss://rpc-polkadot.luckyfriday.io",
     "wss://polkadot-rpc.n.dwellir.com",
     "wss://rpc-polkadot.helixstreet.io",
-    "wss://rpc-polkadot.luckyfriday.io",
     "wss://dot-rpc.stakeworld.io"
   ],
   "assetHubWestend": [
@@ -14,8 +14,8 @@
     "wss://collectives-westend-rpc.n.dwellir.com"
   ],
   "assetHubPolkadot": [
-    "wss://rpc-asset-hub-polkadot.luckyfriday.io",
     "wss://dot-rpc.stakeworld.io/assethub",
+    "wss://rpc-asset-hub-polkadot.luckyfriday.io",
     "wss://asset-hub-polkadot-rpc.n.dwellir.com"
   ],
   "bridgeHubPolkadot": [
@@ -42,15 +42,15 @@
     "wss://people-polkadot-rpc.n.dwellir.com"
   ],
   "acala": [
-    "wss://acala-rpc-0.aca-api.network",
     "wss://acala-rpc.aca-api.network",
+    "wss://acala-rpc-0.aca-api.network",
     "wss://acala-rpc-1.aca-api.network",
     "wss://acala-rpc-3.aca-api.network/ws",
     "wss://rpc-acala.luckyfriday.io"
   ],
   "bifrostPolkadot": [
-    "wss://eu.bifrost-polkadot-rpc.liebi.com/ws",
-    "wss://hk.p.bifrost-rpc.liebi.com/ws"
+    "wss://hk.p.bifrost-rpc.liebi.com/ws",
+    "wss://eu.bifrost-polkadot-rpc.liebi.com/ws"
   ],
   "hydration": [
     "wss://hydration-rpc.n.dwellir.com",
@@ -86,8 +86,8 @@
   ],
   "peopleKusama": [
     "wss://rpc-people-kusama.luckyfriday.io",
-    "wss://rpc-people-kusama.helixstreet.io",
     "wss://people-kusama-rpc.n.dwellir.com",
+    "wss://rpc-people-kusama.helixstreet.io",
     "wss://ksm-rpc.stakeworld.io/people"
   ],
   "encointerKusama": [
@@ -100,8 +100,8 @@
     "wss://rpc-karura.luckyfriday.io"
   ],
   "bifrostKusama": [
-    "wss://bifrost-rpc.liebi.com/ws",
-    "wss://hk.bifrost-rpc.liebi.com/ws"
+    "wss://hk.bifrost-rpc.liebi.com/ws",
+    "wss://bifrost-rpc.liebi.com/ws"
   ],
   "basilisk": [
     "wss://rpc.basilisk.cloud",
