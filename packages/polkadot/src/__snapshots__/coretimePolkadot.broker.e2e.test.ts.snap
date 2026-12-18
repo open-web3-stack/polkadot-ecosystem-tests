@@ -1,0 +1,1441 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Polkadot Coretime Broker > admin calls > admin calls reject a signed origin > events of admin calls with a signed origin 1`] = `
+[
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": "BadOrigin",
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {},
+    "method": "BatchCompletedWithErrors",
+    "section": "utility",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > configure via XCM from the relay works, and rejects an invalid configuration > coretime events after configure via XCM 1`] = `
+[
+  {
+    "data": {
+      "id": "(hash)",
+      "origin": "Parent",
+      "success": true,
+      "weightUsed": {
+        "proofSize": 0,
+        "refTime": "(rounded 100000000)",
+      },
+    },
+    "method": "Processed",
+    "section": "messageQueue",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > force-reserve a workload > events after force reserve via XCM 1`] = `
+[
+  {
+    "data": {
+      "index": "(redacted)",
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "ReservationMade",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > force-transfer a region > events after force transfer of ownerless region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": null,
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > force-transfer a region > events after force transfer via XCM 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > notify core count > events after core count is processed 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 250,
+    },
+    "method": "CoreCountChanged",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > notify revenue > events after repeated revenue is processed 1`] = `
+[
+  {
+    "data": {
+      "revenue": 10000000000,
+      "when": 1000,
+    },
+    "method": "HistoryIgnored",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > notify revenue > events after revenue is processed 1`] = `
+[
+  {
+    "data": {
+      "privatePayout": 5000000000,
+      "systemPayout": 5000000000,
+      "when": 1000,
+    },
+    "method": "ClaimsReady",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > notify revenue > events after revenue with no history is processed 1`] = `
+[
+  {
+    "data": {
+      "revenue": 10000000000,
+      "when": "(rounded 1000)",
+    },
+    "method": "HistoryDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > remove a potential renewal > events after remove potential renewal via XCM 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "timeslice": 1000000,
+    },
+    "method": "PotentialRenewalRemoved",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > remove an assignment > events after remove assignment via XCM 1`] = `
+[
+  {
+    "data": {
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "AssignmentRemoved",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > reserve and unreserve a workload > events after reserve via XCM 1`] = `
+[
+  {
+    "data": {
+      "index": "(redacted)",
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "ReservationMade",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > reserve and unreserve a workload > events after unreserve via XCM 1`] = `
+[
+  {
+    "data": {
+      "index": "(redacted)",
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "ReservationCancelled",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > set, swap and remove leases > events after remove lease via XCM 1`] = `
+[
+  {
+    "data": {
+      "task": "(rounded 10000)",
+    },
+    "method": "LeaseRemoved",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > set, swap and remove leases > events after set lease via XCM 1`] = `
+[
+  {
+    "data": {
+      "task": "(rounded 10000)",
+      "until": "(redacted)",
+    },
+    "method": "Leased",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "task": "(rounded 10000)",
+      "until": "(redacted)",
+    },
+    "method": "Leased",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > admin calls > start sales > events after start sales via XCM 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 16,
+    },
+    "method": "CoreCountRequested",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "coreCount": 16,
+      "price": 1000000000000,
+    },
+    "method": "SalesStarted",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "coresOffered": 5,
+      "endPrice": 1000000000000,
+      "idealCoresSold": 5,
+      "leadinLength": "(rounded 200000)",
+      "regionBegin": "(redacted)",
+      "regionEnd": "(redacted)",
+      "saleIndex": 1,
+      "saleStart": "(redacted)",
+      "startPrice": 100000000000000,
+    },
+    "method": "SaleInitialized",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Alice assigns a region finally 1`] = `
+[
+  {
+    "data": {
+      "begin": "(rounded 1000000)",
+      "core": "(rounded 1000)",
+      "price": 10000000000,
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewable",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "task": "(rounded 10000)",
+    },
+    "method": "Assigned",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Alice assigns a region provisionally 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "task": "(rounded 10000)",
+    },
+    "method": "Assigned",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when Charlie assigns a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > assign a region provisionally, then finally > events when assigning a finally assigned region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when Charlie claims one timeslice of revenue 1`] = `
+[
+  {
+    "data": {
+      "maxTimeslices": 1,
+      "region": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RevenueClaimBegun",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 5000000000,
+      "when": 1000,
+    },
+    "method": "RevenueClaimItem",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 5000000000,
+      "next": {
+        "begin": "(rounded 1000)",
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+      "who": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+    },
+    "method": "RevenueClaimPaid",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when Charlie claims the rest of the revenue 1`] = `
+[
+  {
+    "data": {
+      "maxTimeslices": 5,
+      "region": {
+        "begin": "(rounded 1000)",
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RevenueClaimBegun",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 10000000000,
+      "when": "(rounded 1000)",
+    },
+    "method": "RevenueClaimItem",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "amount": 10000000000,
+      "next": null,
+      "who": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+    },
+    "method": "RevenueClaimPaid",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when claiming revenue with no contribution fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x15000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > claim revenue from the instantaneous pool > events when claiming zero timeslices of revenue fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1d000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > pool a region > events when Alice pools a region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Pooled",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > pool a region > events when Charlie pools a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > assignment and pool > pool a region > events when pooling a finally pooled region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > auto-renewal > auto-renewal changes by a non-sovereign account fail > events when Alice disables auto-renewal for a task 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1e000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > auto-renewal > auto-renewal changes by a non-sovereign account fail > events when Alice enables auto-renewal for a task 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1e000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 2000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > auto-renewal > disable and re-enable auto-renewal as the task sovereign account > events after disabling auto-renewal as the sovereign account 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "task": "(rounded 10000)",
+    },
+    "method": "AutoRenewalDisabled",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "result": "Ok",
+    },
+    "method": "DispatchedAs",
+    "section": "utility",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > auto-renewal > disable and re-enable auto-renewal as the task sovereign account > events after enabling auto-renewal as the sovereign account 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "task": "(rounded 10000)",
+    },
+    "method": "AutoRenewalEnabled",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "result": "Ok",
+    },
+    "method": "DispatchedAs",
+    "section": "utility",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > call filter > filtered broker calls fail with CallFiltered > events of filtered broker calls 1`] = `
+[
+  {
+    "data": {
+      "error": {
+        "Module": {
+          "error": "0x05000000",
+          "index": 0,
+        },
+      },
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {
+      "error": {
+        "Module": {
+          "error": "0x05000000",
+          "index": 0,
+        },
+      },
+    },
+    "method": "ItemFailed",
+    "section": "utility",
+  },
+  {
+    "data": {},
+    "method": "BatchCompletedWithErrors",
+    "section": "utility",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired pool contribution > events when Charlie drops an expired contribution 1`] = `
+[
+  {
+    "data": {
+      "regionId": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "ContributionDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired pool contribution > events when dropping a contribution that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired pool contribution > events when dropping an unknown contribution fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x15000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired potential renewal > events when Charlie drops an expired renewal 1`] = `
+[
+  {
+    "data": {
+      "core": "(rounded 1000)",
+      "when": 1000,
+    },
+    "method": "PotentialRenewalDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired potential renewal > events when dropping a renewal that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired potential renewal > events when dropping an unknown renewal fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x1a000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired region > events when Charlie drops an expired region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "regionId": {
+        "begin": 1000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "RegionDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired region > events when dropping a region that has not ended fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop an expired region > events when dropping an unknown region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop expired pool history > events when Charlie drops expired pool history 1`] = `
+[
+  {
+    "data": {
+      "revenue": 10000000000,
+      "when": 1000,
+    },
+    "method": "HistoryDropped",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop expired pool history > events when dropping a timeslice with no pool history fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x18000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cleanup > drop expired pool history > events when dropping pool history that has not expired fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x17000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 800000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cross-chain > core count request reaches the relay chain > events after core count request via XCM 1`] = `
+[
+  {
+    "data": {
+      "coreCount": 200,
+    },
+    "method": "CoreCountRequested",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > cross-chain > core count request reaches the relay chain > relay events after the core count request arrives 1`] = `
+[
+  {
+    "data": {
+      "id": "(hash)",
+      "origin": {
+        "Ump": {
+          "Para": "(rounded 1000)",
+        },
+      },
+      "success": true,
+      "weightUsed": {
+        "proofSize": "(rounded 2000)",
+        "refTime": "(rounded 200000000)",
+      },
+    },
+    "method": "Processed",
+    "section": "messageQueue",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when Alice purchases a region 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "price": 1000000000000,
+      "regionId": {
+        "begin": "(redacted)",
+        "core": 11,
+        "mask": "0xffffffffffffffffffff",
+      },
+      "who": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+    },
+    "method": "Purchased",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when purchase before the sale opens fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x0f000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when purchase below the price fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x09000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > full sale lifecycle, from start of sales to purchase > events when purchase from a sold out sale fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x0b000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > partition a region > events when Alice partitions a region 1`] = `
+[
+  {
+    "data": {
+      "newRegionIds": [
+        {
+          "begin": 1000000,
+          "core": "(rounded 1000)",
+          "mask": "0xffffffffffffffffffff",
+        },
+        {
+          "begin": "(rounded 1000000)",
+          "core": "(rounded 1000)",
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+      "oldRegionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Partitioned",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > partition a region > events when Charlie partitions a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > partition a region > events when partitioning at the region end fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x02000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > partition a region > events when partitioning at the region start fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x03000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when Alice renews a core 1`] = `
+[
+  {
+    "data": {
+      "begin": "(redacted)",
+      "core": 11,
+      "duration": "(rounded 5000)",
+      "oldCore": "(rounded 1000)",
+      "price": 10000000000,
+      "who": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewed",
+    "section": "broker",
+  },
+  {
+    "data": {
+      "begin": "(redacted)",
+      "core": 11,
+      "price": 1000000000000,
+      "workload": [
+        {
+          "assignment": {
+            "Task": "(rounded 10000)",
+          },
+          "mask": "0xffffffffffffffffffff",
+        },
+      ],
+    },
+    "method": "Renewable",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when renewing a core with an incomplete workload fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x16000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > renew a core > events when renewing a core with no potential renewal fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x0d000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 1000000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when Alice transfers a region to Bob 1`] = `
+[
+  {
+    "data": {
+      "duration": "(rounded 5000)",
+      "oldOwner": "1ZLR63GQkKph3XmxzziZ1RrPsL6CrJJ1izhgR1mzMaoHZJA",
+      "owner": "13Mbv5CRZeSZUqgN4fnS7bQ8XekARHe4kHaekM9mC3J4Fh7e",
+      "regionId": {
+        "begin": 1000000,
+        "core": "(rounded 1000)",
+        "mask": "0xffffffffffffffffffff",
+      },
+    },
+    "method": "Transferred",
+    "section": "broker",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when Charlie transfers a region Charlie does not own 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x01000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
+
+exports[`Polkadot Coretime Broker > market > transfer a region > events when transferring an unknown region fails 1`] = `
+[
+  {
+    "data": {
+      "dispatchError": {
+        "Module": {
+          "error": "0x00000000",
+          "index": 50,
+        },
+      },
+      "dispatchInfo": {
+        "class": "Normal",
+        "paysFee": "Yes",
+        "weight": {
+          "proofSize": 0,
+          "refTime": "(rounded 700000000)",
+        },
+      },
+    },
+    "method": "ExtrinsicFailed",
+    "section": "system",
+  },
+]
+`;
