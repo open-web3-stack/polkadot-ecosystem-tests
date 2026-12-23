@@ -58,19 +58,18 @@ async function skipIfRealUpgradePending(client: Client, ctx?: { skip: (reason?: 
   }
 }
 
-// The restriction signal lives in the relay chain state proof, not parachain storage.
-// on_finalize kills it every block; set_validation_data re-injects it from the proof on the next.
-// At the fork point the storage is always None, so we produce one block to let the inherent run.
-async function skipIfRecentRealUpgrade(client: Client, ctx?: { skip: (reason?: string) => void }) {
-  if (client.config.isRelayChain) return
-
-  await client.dev.newBlock()
-  const restrictionSignal = (await client.api.query.parachainSystem.upgradeRestrictionSignal()) as Option<any>
-  if (restrictionSignal.isSome) {
-    ctx?.skip?.(
-      `Skipping: relay chain upgrade restriction active on ${client.config.name} (parachainSystem.upgradeRestrictionSignal is set)`,
-    )
-  }
+// A real code upgrade in flight blocks the test's own upgrade, under two names:
+// ProhibitedByPolkadot is the relay chain's cooldown after a recent upgrade, and
+// OverlappingUpgrades is the parachain's own pending validation code. The relay's restriction
+// signal cannot be read from storage beforehand (on_finalize clears it every block), so the
+// tests detect both from the dispatch error of `applyAuthorizedUpgrade` and skip.
+function upgradeWindowError(client: Client, events: any[]): string | undefined {
+  const failed = events.find((r: any) => client.api.events.system.ExtrinsicFailed.is(r.event))
+  if (!failed) return undefined
+  const dispatchError = (failed.event.data as any).dispatchError
+  if (!dispatchError.isModule) return undefined
+  const name = client.api.registry.findMetaError(dispatchError.asModule).name
+  return ['ProhibitedByPolkadot', 'OverlappingUpgrades'].includes(name) ? name : undefined
 }
 
 // Only runs when `pendingValidationCode` is actually non-empty on-chain (i.e. the main upgrade
@@ -517,6 +516,7 @@ async function runAuthorizeUpgradeViaRootReferendum(
   params: {
     call: AuthorizeUpgradeFn
     expectedAfterApply: (hash: IU8a) => ExpectedEvents
+    ctx?: { skip: (reason?: string) => void }
   },
 ) {
   const alice = devAccounts.alice
@@ -560,6 +560,13 @@ async function runAuthorizeUpgradeViaRootReferendum(
     )
   } else {
     const eventsAfterFirstBlock = await clientOfChainToUpgrade.api.query.system.events()
+    const windowError = upgradeWindowError(clientOfChainToUpgrade, eventsAfterFirstBlock as any)
+    if (windowError) {
+      params.ctx?.skip?.(
+        `Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${windowError})`,
+      )
+      return
+    }
     await clientOfChainToUpgrade.dev.newBlock({ count: 1 })
     const eventsAfterSecondBlock = await clientOfChainToUpgrade.api.query.system.events()
     assertExpectedEvents(
@@ -594,6 +601,7 @@ async function runAuthorizeUpgradeViaWhitelistedCallerReferendum(
   params: {
     call: AuthorizeUpgradeFn
     expectedAfterApply: (hash: IU8a) => ExpectedEvents
+    ctx?: { skip: (reason?: string) => void }
   },
 ) {
   const alice = devAccounts.alice
@@ -655,6 +663,13 @@ async function runAuthorizeUpgradeViaWhitelistedCallerReferendum(
     )
   } else {
     const eventsAfterFirstBlock = await clientOfChainToUpgrade.api.query.system.events()
+    const windowError = upgradeWindowError(clientOfChainToUpgrade, eventsAfterFirstBlock as any)
+    if (windowError) {
+      params.ctx?.skip?.(
+        `Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${windowError})`,
+      )
+      return
+    }
     await clientOfChainToUpgrade.dev.newBlock({ count: 1 })
     const eventsAfterSecondBlock = await clientOfChainToUpgrade.api.query.system.events()
     assertExpectedEvents(
@@ -731,7 +746,6 @@ export async function authorizeUpgradeWithoutChecksViaRootReferendumTests<
   try {
     await skipIfRealUpgradePending(governanceClient, ctx)
     await skipIfRealUpgradePending(toBeUpgradedClient, ctx)
-    await skipIfRecentRealUpgrade(toBeUpgradedClient, ctx)
 
     let expectedEvents: ExpectedEvents = []
     if (toBeUpgradedChain.isRelayChain) {
@@ -747,6 +761,7 @@ export async function authorizeUpgradeWithoutChecksViaRootReferendumTests<
     return await runAuthorizeUpgradeViaRootReferendum(governanceClient, toBeUpgradedClient, {
       call: toBeUpgradedClient.api.tx.system.authorizeUpgradeWithoutChecks,
       expectedAfterApply: () => expectedEvents,
+      ctx,
     })
   } finally {
     const distinct =
@@ -850,7 +865,6 @@ export async function authorizeUpgradeWithoutChecksViaWhitelistedCallerReferendu
   try {
     await skipIfRealUpgradePending(governanceClient, ctx)
     await skipIfRealUpgradePending(toBeUpgradedClient, ctx)
-    await skipIfRecentRealUpgrade(toBeUpgradedClient, ctx)
 
     let expectedEvents: ExpectedEvents = []
     if (toBeUpgradedChain.isRelayChain) {
@@ -870,6 +884,7 @@ export async function authorizeUpgradeWithoutChecksViaWhitelistedCallerReferendu
       {
         call: toBeUpgradedClient.api.tx.system.authorizeUpgradeWithoutChecks,
         expectedAfterApply: () => expectedEvents,
+        ctx,
       },
     )
   } finally {
