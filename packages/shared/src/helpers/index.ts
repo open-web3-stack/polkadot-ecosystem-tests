@@ -200,6 +200,46 @@ export async function scheduleCallWithOrigin(
 }
 
 /**
+ * Whether a real runtime upgrade on a forked parachain blocks an upgrade that a test attempts.
+ *
+ * The runtime reports a blocked upgrade only as the dispatch error of `applyAuthorizedUpgrade`.
+ * It cannot be read from storage beforehand: the relay chain's restriction signal reaches the
+ * parachain through `set_validation_data`, and `on_finalize` clears it at the end of every block.
+ *
+ * The member values are the runtime's error names, so they read correctly in skip messages.
+ */
+export enum UpgradeWindow {
+  /** No real upgrade is in flight; the test's upgrade can proceed. */
+  Open = 'Open',
+  /** The relay chain's cooldown after a recent upgrade of this parachain. */
+  RelayCooldown = 'ProhibitedByPolkadot',
+  /** This parachain already has validation code pending. */
+  PendingCode = 'OverlappingUpgrades',
+}
+
+/**
+ * Classify the upgrade window from the events of a block that included `applyAuthorizedUpgrade`.
+ *
+ * @param api - API of the parachain under upgrade
+ * @param events - `system.events` of the block that included the call
+ * @returns The blocking reason, or {@link UpgradeWindow.Open} when no blocking error occurred
+ */
+export function upgradeWindow(api: ApiPromise, events: readonly EventRecord[]): UpgradeWindow {
+  for (const { event } of events) {
+    if (!api.events.system.ExtrinsicFailed.is(event)) continue
+    const dispatchError = event.data.dispatchError
+    if (!dispatchError.isModule) continue
+    switch (api.registry.findMetaError(dispatchError.asModule).name) {
+      case UpgradeWindow.RelayCooldown:
+        return UpgradeWindow.RelayCooldown
+      case UpgradeWindow.PendingCode:
+        return UpgradeWindow.PendingCode
+    }
+  }
+  return UpgradeWindow.Open
+}
+
+/**
  * Given a PJS client and an inline call with a given origin, modify the
  * `scheduler` pallet's `agenda` storage to execute the call in the next block.
  */

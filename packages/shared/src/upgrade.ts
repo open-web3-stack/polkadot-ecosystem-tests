@@ -28,6 +28,8 @@ import {
   nextSchedulableBlockNum,
   scheduleInlineCallWithOrigin,
   type TestConfig,
+  UpgradeWindow,
+  upgradeWindow,
 } from './helpers/index.js'
 
 /**
@@ -56,20 +58,6 @@ async function skipIfRealUpgradePending(client: Client, ctx?: { skip: (reason?: 
       `Skipping: real runtime upgrade already pending on ${client.config.name} (parachainSystem.pendingValidationCode is non-empty)`,
     )
   }
-}
-
-// A real code upgrade in flight blocks the test's own upgrade, under two names:
-// ProhibitedByPolkadot is the relay chain's cooldown after a recent upgrade, and
-// OverlappingUpgrades is the parachain's own pending validation code. The relay's restriction
-// signal cannot be read from storage beforehand (on_finalize clears it every block), so the
-// tests detect both from the dispatch error of `applyAuthorizedUpgrade` and skip.
-function upgradeWindowError(client: Client, events: any[]): string | undefined {
-  const failed = events.find((r: any) => client.api.events.system.ExtrinsicFailed.is(r.event))
-  if (!failed) return undefined
-  const dispatchError = (failed.event.data as any).dispatchError
-  if (!dispatchError.isModule) return undefined
-  const name = client.api.registry.findMetaError(dispatchError.asModule).name
-  return ['ProhibitedByPolkadot', 'OverlappingUpgrades'].includes(name) ? name : undefined
 }
 
 // Only runs when `pendingValidationCode` is actually non-empty on-chain (i.e. the main upgrade
@@ -560,11 +548,9 @@ async function runAuthorizeUpgradeViaRootReferendum(
     )
   } else {
     const eventsAfterFirstBlock = await clientOfChainToUpgrade.api.query.system.events()
-    const windowError = upgradeWindowError(clientOfChainToUpgrade, eventsAfterFirstBlock as any)
-    if (windowError) {
-      params.ctx?.skip?.(
-        `Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${windowError})`,
-      )
+    const window = upgradeWindow(clientOfChainToUpgrade.api, eventsAfterFirstBlock)
+    if (window !== UpgradeWindow.Open) {
+      params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${window})`)
       return
     }
     await clientOfChainToUpgrade.dev.newBlock({ count: 1 })
@@ -663,11 +649,9 @@ async function runAuthorizeUpgradeViaWhitelistedCallerReferendum(
     )
   } else {
     const eventsAfterFirstBlock = await clientOfChainToUpgrade.api.query.system.events()
-    const windowError = upgradeWindowError(clientOfChainToUpgrade, eventsAfterFirstBlock as any)
-    if (windowError) {
-      params.ctx?.skip?.(
-        `Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${windowError})`,
-      )
+    const window = upgradeWindow(clientOfChainToUpgrade.api, eventsAfterFirstBlock)
+    if (window !== UpgradeWindow.Open) {
+      params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${clientOfChainToUpgrade.config.name} (${window})`)
       return
     }
     await clientOfChainToUpgrade.dev.newBlock({ count: 1 })
