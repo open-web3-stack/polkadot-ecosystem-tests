@@ -10,10 +10,10 @@ import {
 import { type RootTestTree, sendWhitelistCallViaXcmTransact } from '@e2e-test/shared'
 
 import type { SubmittableExtrinsic } from '@polkadot/api/types'
-import type { Option } from '@polkadot/types'
 import type { IU8a } from '@polkadot/types/types'
-import { bufferToU8a, compactAddLength } from '@polkadot/util'
+import { bufferToU8a, compactAddLength, u8aConcat, u8aToHex } from '@polkadot/util'
 import type { HexString } from '@polkadot/util/types'
+import { xxhashAsU8a } from '@polkadot/util-crypto'
 
 import { assert } from 'vitest'
 
@@ -60,69 +60,52 @@ async function skipIfRealUpgradePending(client: Client, ctx?: { skip: (reason?: 
   }
 }
 
-// Only runs when `pendingValidationCode` is actually non-empty on-chain (i.e. the main upgrade
-// test was skipped). Verifies the barrier is real: `applyAuthorizedUpgrade` fails with
-// `OverlappingUpgrades`.
-//
-// Steps:
-// 1. Check `pendingValidationCode` — skip if empty (no overlapping upgrade in progress)
-// 2. Set `AuthorizedUpgrade` to the current WASM hash via `dev.setStorage`
-// 3. Call `applyAuthorizedUpgrade` and assert it fails with `OverlappingUpgrades`
-export async function upgradeBlockedByOverlappingUpgradeTests<
-  TCustom extends Record<string, unknown> | undefined,
-  TInitStorages extends Record<string, Record<string, any>> | undefined,
->(chain: Chain<TCustom, TInitStorages>, ctx?: { skip: (reason?: string) => void }) {
-  if (chain.isRelayChain) {
-    ctx?.skip?.('Only relevant for parachains')
-    return
-  }
-
-  const [client] = await createNetworks(chain)
-  try {
-    // Given: pendingValidationCode is non-empty on the live chain
-    const pendingCode = await client.api.query.parachainSystem.pendingValidationCode()
-    if (pendingCode.isEmpty) {
-      ctx?.skip?.(`No pending validation code on ${client.config.name}, nothing to test`)
-      return
-    }
-
-    const alice = devAccounts.alice
-    const currentWasm = bufferToU8a(Buffer.from((await client.chain.head.wasm).slice(2), 'hex'))
-    const currentWasmHash = client.api.registry.hash(currentWasm)
-
-    await client.dev.setStorage({
-      System: {
-        account: [[[alice.address], { providers: 1, data: { free: 100000 * 1e10 } }]],
-        authorizedUpgrade: { codeHash: currentWasmHash.toHex(), checkVersion: false },
-      },
-    })
-
-    // When: apply the pre-authorized upgrade against real pending code
-    const applyTx = client.api.tx.system.applyAuthorizedUpgrade(compactAddLength(currentWasm))
-    await sendTransaction(applyTx.signAsync(alice))
-    await client.dev.newBlock()
-
-    // Then: schedule_code_upgrade rejects with OverlappingUpgrades
-    const events = await client.api.query.system.events()
-    const failed = events.find((r) => client.api.events.system.ExtrinsicFailed.is(r.event))
-    assert(failed, 'Expected applyAuthorizedUpgrade to fail')
-    const dispatchError = (failed.event.data as any).dispatchError
-    const decoded = client.api.registry.findMetaError(dispatchError.asModule)
-    assert.equal(decoded.name, 'OverlappingUpgrades')
-  } finally {
-    await client.api.disconnect().catch(() => {})
-    await client.teardown().catch(() => {})
-  }
+/**
+ * Key of a relay chain `Paras` map entry for one para, as a parachain reads it from the relay
+ * state in its validation data. Both upgrade signals are `twox64Concat` maps keyed by `ParaId`.
+ */
+function relayParasKey(
+  client: Client,
+  item: 'UpgradeRestrictionSignal' | 'UpgradeGoAheadSignal',
+  paraId: number,
+): HexString {
+  const id = client.api.createType('u32', paraId).toU8a()
+  return u8aToHex(u8aConcat(xxhashAsU8a('Paras', 128), xxhashAsU8a(item, 128), xxhashAsU8a(id, 64), id))
 }
 
-// Only runs when `upgradeRestrictionSignal` is set on-chain (i.e. the main upgrade test was
-// skipped due to a recent runtime upgrade). Verifies the barrier is real:
-// `applyAuthorizedUpgrade` fails with `ProhibitedByPolkadot`.
-//
-// Steps:
-// 1. Check `upgradeRestrictionSignal` — skip if absent (no relay chain cooldown)
-// 2. Set `AuthorizedUpgrade` to the current WASM hash via `dev.setStorage`
-// 3. Call `applyAuthorizedUpgrade` and assert it fails with `ProhibitedByPolkadot`
+/** SCALE encoding of `UpgradeRestriction::Present`, the enum's only variant. */
+const UPGRADE_RESTRICTION_PRESENT: HexString = '0x00'
+
+/**
+ * Authorize the chain's current code without governance, and fund alice to apply it.
+ *
+ * Any pending validation code from the fork point is removed, so the test starts from a chain
+ * with no upgrade in flight.
+ */
+async function authorizeCurrentCode(client: Client): Promise<Uint8Array> {
+  const currentWasm = bufferToU8a(Buffer.from((await client.chain.head.wasm).slice(2), 'hex'))
+  await client.dev.setStorage({
+    System: {
+      account: [[[devAccounts.alice.address], { providers: 1, data: { free: 100000 * 1e10 } }]],
+      authorizedUpgrade: { codeHash: client.api.registry.hash(currentWasm).toHex(), checkVersion: false },
+    },
+    ParachainSystem: { pendingValidationCode: null },
+  })
+  return currentWasm
+}
+
+/**
+ * The relay chain's upgrade cooldown blocks `applyAuthorizedUpgrade`.
+ *
+ * After a parachain upgrades, the relay chain reports `UpgradeRestriction::Present` for it until
+ * the cooldown ends, and parachain-system refuses new code with `ProhibitedByPolkadot`. The test
+ * sets that signal in the relay state of one block, so it runs whether or not a real cooldown is
+ * active at the fork point, and checks the same call without the signal as a control.
+ *
+ * 1. Authorize the chain's current code
+ * 2. Apply it in a block whose relay state reports the restriction: `ProhibitedByPolkadot`
+ * 3. Apply it again in a block whose relay state has no restriction: the code is stored
+ */
 export async function upgradeBlockedByRestrictionSignalTests<
   TCustom extends Record<string, unknown> | undefined,
   TInitStorages extends Record<string, Record<string, any>> | undefined,
@@ -134,36 +117,70 @@ export async function upgradeBlockedByRestrictionSignalTests<
 
   const [client] = await createNetworks(chain)
   try {
-    // Given: upgradeRestrictionSignal is set on the live chain
-    const restrictionSignal = (await client.api.query.parachainSystem.upgradeRestrictionSignal()) as Option<any>
-    if (restrictionSignal.isNone) {
-      ctx?.skip?.(`No upgrade restriction signal on ${client.config.name}, nothing to test`)
-      return
-    }
+    const paraId = (await client.api.query.parachainInfo.parachainId()).toPrimitive() as number
+    const restriction = relayParasKey(client, 'UpgradeRestrictionSignal', paraId)
 
-    const alice = devAccounts.alice
-    const currentWasm = bufferToU8a(Buffer.from((await client.chain.head.wasm).slice(2), 'hex'))
-    const currentWasmHash = client.api.registry.hash(currentWasm)
+    // 1. Authorize the current code
+    const currentWasm = await authorizeCurrentCode(client)
+    const apply = () => client.api.tx.system.applyAuthorizedUpgrade(compactAddLength(currentWasm))
 
-    await client.dev.setStorage({
-      System: {
-        account: [[[alice.address], { providers: 1, data: { free: 100000 * 1e10 } }]],
-        authorizedUpgrade: { codeHash: currentWasmHash.toHex(), checkVersion: false },
-      },
+    // 2. Restriction present: refused
+    await sendTransaction(apply().signAsync(devAccounts.alice))
+    await client.dev.newBlock({ relayChainStateOverrides: [[restriction, UPGRADE_RESTRICTION_PRESENT]] })
+    assert.equal(upgradeWindow(client.api, await client.api.query.system.events()), UpgradeWindow.RelayCooldown)
+
+    // 3. Restriction absent: the same call stores the code
+    await sendTransaction(apply().signAsync(devAccounts.alice))
+    await client.dev.newBlock({ relayChainStateOverrides: [[restriction, null]] })
+    assertExpectedEvents(await client.api.query.system.events(), [
+      { type: client.api.events.parachainSystem.ValidationFunctionStored },
+    ])
+  } finally {
+    await client.api.disconnect().catch(() => {})
+    await client.teardown().catch(() => {})
+  }
+}
+
+/**
+ * Pending validation code blocks `applyAuthorizedUpgrade`.
+ *
+ * Parachain-system accepts one code upgrade at a time, and refuses another with
+ * `OverlappingUpgrades` while code is pending. The test stores the chain's current code as
+ * pending, and withholds the relay chain's go-ahead for the next block so the pending code stays
+ * in place; the restriction signal is cleared so it cannot be the cause instead.
+ *
+ * 1. Authorize the chain's current code and store it as pending validation code
+ * 2. Apply it in a block whose relay state has no go-ahead and no restriction:
+ *    `OverlappingUpgrades`
+ */
+export async function upgradeBlockedByOverlappingUpgradeTests<
+  TCustom extends Record<string, unknown> | undefined,
+  TInitStorages extends Record<string, Record<string, any>> | undefined,
+>(chain: Chain<TCustom, TInitStorages>, ctx?: { skip: (reason?: string) => void }) {
+  if (chain.isRelayChain) {
+    ctx?.skip?.('Only relevant for parachains')
+    return
+  }
+
+  const [client] = await createNetworks(chain)
+  try {
+    const paraId = (await client.api.query.parachainInfo.parachainId()).toPrimitive() as number
+
+    // 1. Authorize the current code and make it pending
+    const currentWasm = await authorizeCurrentCode(client)
+    await client.dev.setStorage({ ParachainSystem: { pendingValidationCode: u8aToHex(currentWasm) } })
+
+    // 2. Apply while code is pending: refused
+    await sendTransaction(
+      client.api.tx.system.applyAuthorizedUpgrade(compactAddLength(currentWasm)).signAsync(devAccounts.alice),
+    )
+    await client.dev.newBlock({
+      relayChainStateOverrides: [
+        [relayParasKey(client, 'UpgradeGoAheadSignal', paraId), null],
+        [relayParasKey(client, 'UpgradeRestrictionSignal', paraId), null],
+      ],
     })
-
-    // When: apply the pre-authorized upgrade under the real restriction signal
-    const applyTx = client.api.tx.system.applyAuthorizedUpgrade(compactAddLength(currentWasm))
-    await sendTransaction(applyTx.signAsync(alice))
-    await client.dev.newBlock()
-
-    // Then: schedule_code_upgrade rejects with ProhibitedByPolkadot
-    const events = await client.api.query.system.events()
-    const failed = events.find((r) => client.api.events.system.ExtrinsicFailed.is(r.event))
-    assert(failed, 'Expected applyAuthorizedUpgrade to fail')
-    const dispatchError = (failed.event.data as any).dispatchError
-    const decoded = client.api.registry.findMetaError(dispatchError.asModule)
-    assert.equal(decoded.name, 'ProhibitedByPolkadot')
+    assert.equal(upgradeWindow(client.api, await client.api.query.system.events()), UpgradeWindow.PendingCode)
   } finally {
     await client.api.disconnect().catch(() => {})
     await client.teardown().catch(() => {})
