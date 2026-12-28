@@ -229,12 +229,8 @@ export function upgradeWindow(api: ApiPromise, events: readonly EventRecord[]): 
     if (!api.events.system.ExtrinsicFailed.is(event)) continue
     const dispatchError = event.data.dispatchError
     if (!dispatchError.isModule) continue
-    switch (api.registry.findMetaError(dispatchError.asModule).name) {
-      case UpgradeWindow.RelayCooldown:
-        return UpgradeWindow.RelayCooldown
-      case UpgradeWindow.PendingCode:
-        return UpgradeWindow.PendingCode
-    }
+    const name = api.registry.findMetaError(dispatchError.asModule).name
+    if (name === UpgradeWindow.RelayCooldown || name === UpgradeWindow.PendingCode) return name
   }
   return UpgradeWindow.Open
 }
