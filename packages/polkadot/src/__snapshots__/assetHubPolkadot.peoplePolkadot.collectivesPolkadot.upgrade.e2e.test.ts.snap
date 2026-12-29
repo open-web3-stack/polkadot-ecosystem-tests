@@ -108,7 +108,7 @@ exports[`asset hub & people & collectives > Asset Hub authorizes People upgrade 
       "result": {
         "Ok": {
           "actualWeight": {
-            "proofSize": "(rounded 4000)",
+            "proofSize": "(rounded 100000)",
             "refTime": "(rounded 200000000)",
           },
           "paysFee": "Yes",

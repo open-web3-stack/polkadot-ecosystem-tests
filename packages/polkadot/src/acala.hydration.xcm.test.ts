@@ -3,7 +3,7 @@ import { defaultAccounts, defaultAccountsSr25519 } from '@e2e-test/networks'
 import { acala, assetHubPolkadot, hydration } from '@e2e-test/networks/chains'
 import { setupNetworks } from '@e2e-test/shared'
 import { query, tx } from '@e2e-test/shared/api'
-import { runXtokenstHorizontal } from '@e2e-test/shared/xcm'
+import { runXcmPalletHorizontal, runXtokenstHorizontal } from '@e2e-test/shared/xcm'
 
 import { beforeAll, describe } from 'vitest'
 
@@ -35,7 +35,8 @@ describe('acala & hydration', () => {
     { skip: true },
   )
 
-  runXtokenstHorizontal('hydration transfer DOT to acala', async () => {
+  // Hydration governance paused every `XTokens` call, so DOT leaves Hydration through `PolkadotXcm`.
+  runXcmPalletHorizontal('hydration transfer DOT to acala', async () => {
     return {
       fromChain: hydrationClient,
       toChain: acalaClient,
@@ -44,7 +45,13 @@ describe('acala & hydration', () => {
       toAccount: defaultAccounts.bob,
       fromBalance: query.tokens(hydration.custom.relayToken),
       toBalance: query.tokens(acala.custom.dot),
-      tx: tx.xtokens.transfer(hydration.custom.relayToken, 1e12, tx.xtokens.parachainV3(acala.paraId!)),
+      tx: tx.xcmPallet.transferAssetsUsingType(
+        tx.xcmPallet.parachainV4(1, acala.paraId!),
+        [{ id: { parents: 1, interior: 'Here' }, fun: { Fungible: 1e12 } }],
+        { RemoteReserve: { V4: { parents: 1, interior: { X1: [{ Parachain: assetHubPolkadot.paraId }] } } } } as any,
+        { parents: 1, interior: 'Here' },
+        { RemoteReserve: { V4: { parents: 1, interior: { X1: [{ Parachain: assetHubPolkadot.paraId }] } } } } as any,
+      ),
     }
   })
 })

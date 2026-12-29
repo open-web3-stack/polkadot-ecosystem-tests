@@ -375,8 +375,8 @@ exports[`assetHubKusama & coretimeKusama > coretimeKusama transfer KSM to assetH
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 400000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -393,7 +393,7 @@ exports[`assetHubKusama & coretimeKusama > coretimeKusama transfer KSM to assetH
         "Complete": {
           "used": {
             "proofSize": "(rounded 4000)",
-            "refTime": "(rounded 100000000)",
+            "refTime": "(rounded 200000000)",
           },
         },
       },

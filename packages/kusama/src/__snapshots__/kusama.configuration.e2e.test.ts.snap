@@ -41,7 +41,7 @@ exports[`Kusama Configuration > configuration tests > configuration test - can r
   "maxDownwardMessageSize": "(rounded 50000)",
   "maxHeadDataSize": "(rounded 20000)",
   "maxPovSize": "(rounded 10000000)",
-  "maxRelayParentSessionAge": 0,
+  "maxRelayParentSessionAge": 1,
   "maxUpwardMessageNumPerCandidate": "(rounded 100)",
   "maxUpwardMessageSize": "(rounded 70000)",
   "maxUpwardQueueCount": "(rounded 700000)",

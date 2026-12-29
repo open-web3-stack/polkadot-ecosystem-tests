@@ -1498,14 +1498,13 @@ export async function addRemoveProxyTest<
   expect(proxyDeposit.toNumber()).toBe(proxyDepositTotal.toNumber())
 
   for (const proxy of proxies) {
-    await check(proxy).toMatchObject({
-      delegate: encodeAddress(
-        proxyAccounts[proxy.proxyType.toString()].address,
-        client.config.properties.addressEncoding,
-      ),
-      proxyType: proxyIndicesToTypes[proxy.proxyType.toNumber()],
-      delay: 0,
-    })
+    expect(proxy.proxyType.type).toBe(proxyIndicesToTypes[proxy.proxyType.toNumber()])
+    await check(proxy)
+      .redact({ removeKeys: /proxyType/ })
+      .toMatchObject({
+        delegate: encodeAddress(proxyAccounts[proxy.proxyType.type].address, client.config.properties.addressEncoding),
+        delay: 0,
+      })
   }
 
   // Remove proxies
@@ -1562,10 +1561,7 @@ export async function addRemoveProxyTest<
     await check(proxy)
       .redact({ removeKeys: /proxyType/ })
       .toMatchObject({
-        delegate: encodeAddress(
-          proxyAccounts[proxy.proxyType.toString()].address,
-          client.config.properties.addressEncoding,
-        ),
+        delegate: encodeAddress(proxyAccounts[proxy.proxyType.type].address, client.config.properties.addressEncoding),
         delay: delay,
       })
   }

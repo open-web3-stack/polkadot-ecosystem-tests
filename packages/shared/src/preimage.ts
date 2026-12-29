@@ -4,6 +4,7 @@ import { type Chain, captureSnapshot, createNetworks, testAccounts } from '@e2e-
 import { type Client, type RootTestTree, setupBalances } from '@e2e-test/shared'
 
 import type { IsError } from '@polkadot/types/metadata/decorate/types'
+import { u8aToHex } from '@polkadot/util'
 import { blake2AsHex, encodeAddress } from '@polkadot/util-crypto'
 
 import { assert, expect } from 'vitest'
@@ -806,16 +807,60 @@ async function preimageEmptyTest<
 }
 
 /**
- * Test the interaction between the preimage pallet's 4 MB size limit and the chain's block length
- * limit for normal extrinsics. The effective limit depends on whichever is smaller.
+ * Whether the transaction pool accepts Alice's `note_preimage` of `size` bytes. Only the pool's
+ * validation runs: nothing goes into the pool. The only rejection this expects is
+ * `ExhaustsResources`.
+ */
+async function poolAcceptsPreimage(client: Client<any, any>, size: number): Promise<boolean> {
+  const tx = await client.api.tx.preimage
+    .notePreimage(u8aToHex(new Uint8Array(size).fill(4)))
+    .signAsync(testAccounts.alice)
+  const validity = await client.chain.validateExtrinsic(tx.toHex())
+  if (validity.isOk) {
+    return true
+  }
+  assert(
+    validity.asErr.isInvalid && validity.asErr.asInvalid.isExhaustsResources,
+    `Expected ExhaustsResources for a ${size}-byte preimage, got ${validity.toString()}`,
+  )
+  return false
+}
+
+/**
+ * The largest preimage size the transaction pool accepts, by bisection between a size it accepts
+ * and a size it rejects. The length and the weight of `note_preimage` both grow with the size, so
+ * the pool accepts every size up to the result and rejects every larger one.
+ */
+async function largestPoolAcceptedPreimage(client: Client<any, any>, acceptedSize: number, rejectedSize: number) {
+  let accepted = acceptedSize
+  let rejected = rejectedSize
+  while (rejected - accepted > 1) {
+    const size = Math.floor((accepted + rejected) / 2)
+    if (await poolAcceptsPreimage(client, size)) {
+      accepted = size
+    } else {
+      rejected = size
+    }
+  }
+  return accepted
+}
+
+/**
+ * Test the interaction between the preimage pallet's 4 MB size limit and the chain's limits for a
+ * normal extrinsic: its length, and its weight. Since polkadot-sdk#14307 the weight includes the
+ * cost of decoding the extrinsic, which grows with its length. The smallest limit binds.
  *
- * If the block can fit a 4 MB preimage (e.g. Asset Hubs with ~4.25 MB normal limit):
+ * If the pool accepts a 4 MB + 1 byte preimage (e.g. Asset Hubs), the pallet limit binds:
  * 1. Alice registers a 4 MB preimage. It is stored successfully.
  * 2. Alice registers a 4 MB + 1 byte preimage. It fails with `TooBig`.
  *
- * If the block cannot fit a 4 MB preimage (e.g. relay chains with ~3.75 MB normal limit):
- * 1. Alice registers a preimage just under the block's normal dispatch limit. It is stored.
- * 2. Alice registers a 4 MB preimage. The transaction pool rejects it with `exhaustsResources`.
+ * Otherwise a chain limit binds: the block length on relay chains, the extrinsic weight on
+ * Collectives:
+ * 1. Find the largest preimage the pool accepts.
+ * 2. Alice registers a preimage 256 KiB smaller. It is stored. The margin leaves room for the
+ *    inherents, which count towards the same block length limit.
+ * 3. Alice registers a preimage one byte larger than the largest. The pool rejects it with
+ *    `exhaustsResources`.
  */
 async function preimageSizeLimitTest<
   TCustom extends Record<string, unknown> | undefined,
@@ -824,11 +869,7 @@ async function preimageSizeLimitTest<
   const alice = testAccounts.alice
   await setupBalances(client, [{ address: alice.address, amount: 500_000n * 10n ** 12n }])
 
-  const blockLength = client.api.consts.system.blockLength as any
-  const normalBlockLimit: number = blockLength.max.normal.toNumber()
-  const palletLimitFitsInBlock = normalBlockLimit > PALLET_MAX_PREIMAGE_SIZE
-
-  if (palletLimitFitsInBlock) {
+  if (await poolAcceptsPreimage(client, PALLET_MAX_PREIMAGE_SIZE + 1)) {
     // 1. Alice registers a 4 MB preimage. It is stored successfully.
     const maxSizeBytes = client.api.createType('Bytes', Array(PALLET_MAX_PREIMAGE_SIZE).fill(2))
     const maxSizeHash = blake2AsHex(maxSizeBytes, 256)
@@ -874,42 +915,26 @@ async function preimageSizeLimitTest<
     const storedOversized = await client.api.query.preimage.preimageFor([oversizedHash, PALLET_MAX_PREIMAGE_SIZE + 1])
     expect(storedOversized.isNone).toBe(true)
   } else {
-    // 1. Alice registers a preimage just under the block's normal dispatch limit. It is stored.
-    const maxFittingSize = normalBlockLimit - 256 * 1024
-    const fittingBytes = client.api.createType('Bytes', Array(maxFittingSize).fill(3))
+    // 1. Find the largest preimage the pool accepts.
+    const largestSize = await largestPoolAcceptedPreimage(client, 0, PALLET_MAX_PREIMAGE_SIZE + 1)
+
+    // 2. Alice registers a preimage 256 KiB smaller. It is stored.
+    const fittingSize = largestSize - 256 * 1024
+    const fittingBytes = u8aToHex(new Uint8Array(fittingSize).fill(3))
     const fittingHash = blake2AsHex(fittingBytes, 256)
 
-    const noteFittingTx = client.api.tx.preimage.notePreimage(fittingBytes)
-    const noteFittingEvents = await sendTransaction(noteFittingTx.signAsync(alice))
+    const noteFittingEvents = await sendTransaction(client.api.tx.preimage.notePreimage(fittingBytes).signAsync(alice))
     await client.dev.newBlock()
 
     await checkEvents(noteFittingEvents, 'preimage').toMatchSnapshot('note fitting preimage events (block limit binds)')
 
-    const storedFitting = await client.api.query.preimage.preimageFor([fittingHash, maxFittingSize])
+    const storedFitting = await client.api.query.preimage.preimageFor([fittingHash, fittingSize])
     assert(storedFitting.isSome, 'Fitting preimage should be stored')
-    expect(storedFitting.unwrap().length).toBe(maxFittingSize)
+    expect(storedFitting.unwrap().length).toBe(fittingSize)
 
-    // 2. Alice registers a 4 MB preimage. The transaction pool rejects it with `exhaustsResources`.
-    const maxSizeBytes = client.api.createType('Bytes', Array(PALLET_MAX_PREIMAGE_SIZE).fill(2))
-    const maxSizeHash = blake2AsHex(maxSizeBytes, 256)
-
-    const noteMaxSizeTx = client.api.tx.preimage.notePreimage(maxSizeBytes)
-    let rejected = false
-    try {
-      await sendTransaction(noteMaxSizeTx.signAsync(alice))
-    } catch (error: any) {
-      const msg = error?.message || String(error)
-      assert(
-        msg.includes('1010') || msg.includes('exhaustsResources'),
-        `Expected exhaustsResources rejection, got: ${msg}`,
-      )
-      rejected = true
-    }
-
-    expect(rejected, '4 MB preimage should be rejected by the transaction pool').toBe(true)
-
-    const storedMaxSize = await client.api.query.preimage.preimageFor([maxSizeHash, PALLET_MAX_PREIMAGE_SIZE])
-    expect(storedMaxSize.isNone).toBe(true)
+    // 3. Alice registers a preimage one byte larger than the largest. The pool rejects it with `exhaustsResources`.
+    const oversizedTx = client.api.tx.preimage.notePreimage(u8aToHex(new Uint8Array(largestSize + 1).fill(3)))
+    await expect(sendTransaction(oversizedTx.signAsync(alice))).rejects.toThrow('exhaustsResources')
   }
 }
 

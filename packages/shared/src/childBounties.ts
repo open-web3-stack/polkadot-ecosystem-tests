@@ -3444,24 +3444,23 @@ export async function childBountyProposingCuratorForInvalidIndexErrorTest<
 }
 
 /**
- * While the parent bounty has no active curator, child bounty calls fail with `ParentBountyNotActive`, except
- * that `RejectOrigin` can still unassign a child curator.
+ * While the parent bounty has no active curator, signed child bounty calls fail with `ParentBountyNotActive`, but
+ * `RejectOrigin` can still unassign a child curator and close the child bounty.
  *
- * A parent bounty stops being active when its curator is unassigned. The child bounties stay in storage. Closing
- * one needs an active parent even for `RejectOrigin`, and so does an unassign by an account that is not the child
- * curator. An unassign by `RejectOrigin` does not look at the parent, so governance can still remove and slash a
- * child curator. `Treasurer` is the `RejectOrigin` used here, and its calls are injected into the scheduler's
- * agenda.
+ * A parent bounty stops being active when its curator is unassigned. The child bounties stay in storage. A signed
+ * unassign by an account that is not the child curator needs an active parent. `RejectOrigin` does not: governance
+ * can remove and slash a child curator, and, since polkadot-sdk#13406, close the child bounty to clean it up.
+ * `Treasurer` is the `RejectOrigin` used here, and its calls are injected into the scheduler's agenda.
  *
  * 1. Create an active parent bounty (Bob) with an active child bounty (Charlie)
  * 2. Treasurer unassigns the parent curator, which leaves the parent bounty funded and without a curator
- * 3. Treasurer tries to close the child bounty
- * 4. Verify the dispatch result is ParentBountyNotActive and nothing changed
- * 5. Eve, who has no role, tries to unassign the child curator
- * 6. Verify the extrinsic fails with ParentBountyNotActive and nothing changed
- * 7. Treasurer unassigns the child curator
- * 8. Verify the call was dispatched, Charlie's deposit was slashed to the chain's slash sink, and the child bounty
+ * 3. Eve, who has no role, tries to unassign the child curator
+ * 4. Verify the extrinsic fails with ParentBountyNotActive and nothing changed
+ * 5. Treasurer unassigns the child curator
+ * 6. Verify the call was dispatched, Charlie's deposit was slashed to the chain's slash sink, and the child bounty
  *    is back to Added
+ * 7. Treasurer closes the child bounty
+ * 8. Verify the call was dispatched and the child bounty is removed
  */
 export async function childBountyInactiveParentTest<
   TCustom extends Record<string, unknown> | undefined,
@@ -3501,29 +3500,12 @@ export async function childBountyInactiveParentTest<
   const stateBefore = await getChildBountiesState(client, parentIndex, testAccounts.charlie.address)
   expect(stateBefore.curatorReserved).toBe(curatorDeposit)
 
-  // 3. Treasurer tries to close the child bounty
-  const closeChildBountyTx = client.api.tx.childBounties.closeChildBounty(parentIndex, childIndex)
-  await scheduleInlineCallWithOriginTreasurer(client, closeChildBountyTx.method.toHex())
-  await client.dev.newBlock()
-
-  // 4. ParentBountyNotActive, nothing changed
-  await checkSystemEvents(client, { section: 'scheduler', method: 'Dispatched' })
-    .redact({ redactKeys: /task/ })
-    .toMatchSnapshot('treasurer close under inactive parent: scheduler dispatched event')
-  const closeDispatched = await getDispatchedEvents(client)
-  expect(closeDispatched).toHaveLength(1)
-  assert(closeDispatched[0].result.isErr)
-  const closeError = closeDispatched[0].result.asErr
-  assert(closeError.isModule)
-  expect(client.api.errors.childBounties.ParentBountyNotActive.is(closeError.asModule)).toBe(true)
-  expect(await getChildBountiesState(client, parentIndex, testAccounts.charlie.address)).toEqual(stateBefore)
-
-  // 5. Eve tries to unassign the child curator
+  // 3. Eve tries to unassign the child curator
   const unassignCuratorTx = client.api.tx.childBounties.unassignCurator(parentIndex, childIndex)
   await sendTransaction(unassignCuratorTx.signAsync(testAccounts.eve))
   await client.dev.newBlock()
 
-  // 6. ParentBountyNotActive, nothing changed
+  // 4. ParentBountyNotActive, nothing changed
   const failedEvent = await extractExtrinsicFailedEvent(client)
   assert(client.api.events.system.ExtrinsicFailed.is(failedEvent.event))
   const unassignError = failedEvent.event.data.dispatchError
@@ -3531,11 +3513,11 @@ export async function childBountyInactiveParentTest<
   expect(client.api.errors.childBounties.ParentBountyNotActive.is(unassignError.asModule)).toBe(true)
   expect(await getChildBountiesState(client, parentIndex, testAccounts.charlie.address)).toEqual(stateBefore)
 
-  // 7. Treasurer unassigns the child curator
+  // 5. Treasurer unassigns the child curator
   await scheduleInlineCallWithOriginTreasurer(client, unassignCuratorTx.method.toHex())
   await client.dev.newBlock()
 
-  // 8. Dispatched, deposit slashed to the sink, back to Added
+  // 6. Dispatched, deposit slashed to the sink, back to Added
   await checkSystemEvents(
     client,
     { section: 'scheduler', method: 'Dispatched' },
@@ -3554,6 +3536,20 @@ export async function childBountyInactiveParentTest<
   expect(unassignedChildBounty.curatorDeposit.toBigInt()).toBe(0n)
   const charlieAfter = await client.api.query.system.account(testAccounts.charlie.address)
   expect(charlieAfter.data.reserved.toBigInt()).toBe(0n)
+
+  // 7. Treasurer closes the child bounty
+  const closeChildBountyTx = client.api.tx.childBounties.closeChildBounty(parentIndex, childIndex)
+  await scheduleInlineCallWithOriginTreasurer(client, closeChildBountyTx.method.toHex())
+  await client.dev.newBlock()
+
+  // 8. Dispatched, child bounty removed
+  await checkSystemEvents(client, { section: 'scheduler', method: 'Dispatched' })
+    .redact({ redactKeys: /task/ })
+    .toMatchSnapshot('treasurer close under inactive parent: scheduler dispatched event')
+  const closeDispatched = await getDispatchedEvents(client)
+  expect(closeDispatched).toHaveLength(1)
+  expect(closeDispatched[0].result.isOk).toBe(true)
+  expect((await client.api.query.childBounties.childBounties(parentIndex, childIndex)).isNone).toBe(true)
 }
 
 /**
@@ -3625,7 +3621,8 @@ export function allChildBountiesFailureTests<
       // ParentBountyNotActive on a child bounty that already exists
       {
         kind: 'test',
-        label: 'calls on a child of an inactive parent bounty - ParentBountyNotActive unless RejectOrigin unassigns',
+        label:
+          'calls on a child of an inactive parent bounty - ParentBountyNotActive unless RejectOrigin unassigns or closes',
         testFn: async () => await childBountyInactiveParentTest(getClient(), testConfig),
       },
     ],

@@ -472,7 +472,7 @@ exports[`basilisk & karura > karura transfer KSM to basilisk > balance on from c
 
 exports[`basilisk & karura > karura transfer KSM to basilisk > balance on to chain 1`] = `
 {
-  "free": "(rounded 999000000000)",
+  "free": "(rounded 998000000000)",
   "frozen": 0,
   "reserved": 0,
 }
@@ -603,8 +603,8 @@ exports[`basilisk & karura > karura transfer KSM to basilisk > route chain xcm e
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 200000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
