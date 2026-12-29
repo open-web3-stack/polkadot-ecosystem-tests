@@ -19,6 +19,8 @@ import {
   scheduleInlineCallWithOrigin,
   scheduleLookupCallWithOrigin,
   type TestConfig,
+  UpgradeWindow,
+  upgradeWindow,
 } from './helpers/index.js'
 import type { RootTestTree } from './types.js'
 import { upgradeBlockedByOverlappingUpgradeTests, upgradeBlockedByRestrictionSignalTests } from './upgrade.js'
@@ -87,23 +89,11 @@ async function runAuthorizeUpgradeScenario(
     await client.dev.newBlock({ count: 1 })
     const eventsAfterSecondBlock = await client.api.query.system.events()
 
-    // A live code upgrade in flight blocks the test's own upgrade, under two names:
-    // ProhibitedByPolkadot is the relay chain's restriction signal, and OverlappingUpgrades is
-    // the parachain's own pending validation code. Both live outside parachain storage at the
-    // time of the check, so detect them from the dispatch error of the failed
-    // `applyAuthorizedUpgrade` and skip.
-    const upgradeWindowErrors = ['ProhibitedByPolkadot', 'OverlappingUpgrades']
     for (const events of [eventsAfterFirstBlock, eventsAfterSecondBlock]) {
-      const applyFailed = events.find((r: any) => client.api.events.system.ExtrinsicFailed.is(r.event))
-      if (applyFailed) {
-        const dispatchError = (applyFailed.event.data as any).dispatchError
-        if (dispatchError.isModule) {
-          const name = client.api.registry.findMetaError(dispatchError.asModule).name
-          if (upgradeWindowErrors.includes(name)) {
-            params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${client.config.name} (${name})`)
-            return
-          }
-        }
+      const window = upgradeWindow(client.api, events)
+      if (window !== UpgradeWindow.Open) {
+        params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${client.config.name} (${window})`)
+        return
       }
     }
 
@@ -166,25 +156,9 @@ async function runAuthorizeUpgradeScenarioViaRemoteScheduler(
   await toBeUpgradedClient.dev.newBlock({ count: 1 })
   const eventsAfterFirstBlock = await toBeUpgradedClient.api.query.system.events()
 
-  // A live code upgrade in flight blocks the test's own upgrade, under two names:
-  // ProhibitedByPolkadot is the relay chain's restriction signal (it lives in the relay state
-  // proof, is killed by on_finalize, and is re-injected by set_validation_data during execution),
-  // and OverlappingUpgrades is the parachain's own pending validation code. Detect both from the
-  // dispatch error of the failed `applyAuthorizedUpgrade`.
-  const upgradeWindowError = (events: any): string | undefined => {
-    const applyFailed = events.find((r: any) => toBeUpgradedClient.api.events.system.ExtrinsicFailed.is(r.event))
-    if (!applyFailed) return undefined
-    const dispatchError = (applyFailed.event.data as any).dispatchError
-    if (!dispatchError.isModule) return undefined
-    const name = toBeUpgradedClient.api.registry.findMetaError(dispatchError.asModule).name
-    return ['ProhibitedByPolkadot', 'OverlappingUpgrades'].includes(name) ? name : undefined
-  }
-
-  const firstBlockError = upgradeWindowError(eventsAfterFirstBlock)
-  if (firstBlockError) {
-    params.ctx?.skip?.(
-      `Skipping: a live upgrade is in flight on ${toBeUpgradedClient.config.name} (${firstBlockError})`,
-    )
+  const firstWindow = upgradeWindow(toBeUpgradedClient.api, eventsAfterFirstBlock)
+  if (firstWindow !== UpgradeWindow.Open) {
+    params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${toBeUpgradedClient.config.name} (${firstWindow})`)
     return
   }
 
@@ -193,11 +167,9 @@ async function runAuthorizeUpgradeScenarioViaRemoteScheduler(
 
   // When governance acts from a remote chain, the XCM lands a block later, so the failed apply
   // can surface in the second block instead of the first.
-  const secondBlockError = upgradeWindowError(eventsAfterSecondBlock)
-  if (secondBlockError) {
-    params.ctx?.skip?.(
-      `Skipping: a live upgrade is in flight on ${toBeUpgradedClient.config.name} (${secondBlockError})`,
-    )
+  const secondWindow = upgradeWindow(toBeUpgradedClient.api, eventsAfterSecondBlock)
+  if (secondWindow !== UpgradeWindow.Open) {
+    params.ctx?.skip?.(`Skipping: a live upgrade is in flight on ${toBeUpgradedClient.config.name} (${secondWindow})`)
     return
   }
 
