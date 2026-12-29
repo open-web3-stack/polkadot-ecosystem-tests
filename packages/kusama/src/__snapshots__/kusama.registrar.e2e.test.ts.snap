@@ -218,7 +218,7 @@ exports[`Kusama Registrar > pallet registrar - deregister functions > register p
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -255,7 +255,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > alice duplic
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -280,7 +280,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > cannot regis
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -305,7 +305,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > cannot regis
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -330,7 +330,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > cannot regis
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -355,7 +355,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > cannot regis
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -380,7 +380,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > cannot regis
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -430,7 +430,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > non-manager 
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -455,7 +455,7 @@ exports[`Kusama Registrar > pallet registrar - register functions > register par
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -492,7 +492,7 @@ exports[`Kusama Registrar > pallet registrar - reserve functions > cannot reserv
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -517,7 +517,7 @@ exports[`Kusama Registrar > pallet registrar - reserve functions > cannot reserv
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 700000000)",
+          "refTime": "(rounded 800000000)",
         },
       },
     },
@@ -542,7 +542,7 @@ exports[`Kusama Registrar > pallet registrar - reserve functions > register para
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 8000000000)",
         },
       },
     },
@@ -753,8 +753,8 @@ exports[`Kusama Registrar > pallet registrar - set current head > alice locked s
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 600000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -783,8 +783,8 @@ exports[`Kusama Registrar > pallet registrar - set current head > bob set curren
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 600000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },
@@ -828,8 +828,8 @@ exports[`Kusama Registrar > pallet registrar - set current head > set current he
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 600000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 700000000)",
         },
       },
     },

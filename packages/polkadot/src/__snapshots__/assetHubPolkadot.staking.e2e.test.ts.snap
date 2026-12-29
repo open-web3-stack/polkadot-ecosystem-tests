@@ -355,7 +355,7 @@ exports[`Polkadot Asset Hub Staking > base staking tests > staking lifecycle > e
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -569,7 +569,7 @@ exports[`Polkadot Asset Hub Staking > base staking tests > trying to nominate wi
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },

@@ -10,7 +10,7 @@ exports[`karura & shiden > karura transfer KSM to shiden > balance on from chain
 
 exports[`karura & shiden > karura transfer KSM to shiden > balance on to chain 1`] = `
 {
-  "balance": "(rounded 999000000000)",
+  "balance": "(rounded 998000000000)",
   "extra": null,
   "reason": {
     "sufficient": null,
@@ -144,8 +144,8 @@ exports[`karura & shiden > karura transfer KSM to shiden > route chain xcm event
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 200000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -235,7 +235,7 @@ exports[`karura & shiden > shiden transfer KSM to karura > balance on from chain
 
 exports[`karura & shiden > shiden transfer KSM to karura > balance on to chain 1`] = `
 {
-  "free": "(rounded 999000000000)",
+  "free": "(rounded 998000000000)",
   "frozen": 0,
   "reserved": 0,
 }
@@ -366,8 +366,8 @@ exports[`karura & shiden > shiden transfer KSM to karura > route chain xcm event
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 200000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",

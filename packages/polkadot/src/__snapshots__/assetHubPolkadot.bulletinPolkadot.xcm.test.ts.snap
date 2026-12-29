@@ -119,7 +119,7 @@ exports[`assetHubPolkadot & bulletinPolkadot > assetHubPolkadot transfer DOT to 
       "success": true,
       "weightUsed": {
         "proofSize": "(rounded 7000)",
-        "refTime": "(rounded 200000000)",
+        "refTime": "(rounded 400000000)",
       },
     },
     "method": "Processed",
@@ -377,8 +377,8 @@ exports[`assetHubPolkadot & bulletinPolkadot > bulletinPolkadot transfer DOT to 
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 400000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",

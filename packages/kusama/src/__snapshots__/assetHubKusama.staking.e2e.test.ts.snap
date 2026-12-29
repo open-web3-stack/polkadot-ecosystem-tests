@@ -15,7 +15,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -40,7 +40,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -65,7 +65,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -90,7 +90,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -115,7 +115,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -140,7 +140,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -165,7 +165,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > chill other > chill oth
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 900000000)",
         },
       },
     },
@@ -355,7 +355,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > staking lifecycle > eve
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -588,7 +588,7 @@ exports[`Kusama Asset Hub Staking > base staking tests > trying to nominate with
         "paysFee": "Yes",
         "weight": {
           "proofSize": 0,
-          "refTime": "(rounded 800000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },

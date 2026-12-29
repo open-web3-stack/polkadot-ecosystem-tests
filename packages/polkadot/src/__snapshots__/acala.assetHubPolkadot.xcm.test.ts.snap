@@ -109,8 +109,8 @@ exports[`acala & assetHubPolkadot > acala transfer DOT to assetHubPolkadot > to 
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -279,8 +279,8 @@ exports[`acala & assetHubPolkadot > acala transfer DOT to assetHubPolkadot with 
       },
       "success": false,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -455,8 +455,8 @@ exports[`acala & assetHubPolkadot > acala transfer ETH to assetHubPolkadot > to 
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 900000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -725,8 +725,8 @@ exports[`acala & assetHubPolkadot > acala transfer USDT to assetHubPolkadot > to
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 700000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",

@@ -108,7 +108,7 @@ exports[`asset hub & bulletin & collectives > Asset Hub authorizes Bulletin upgr
       "result": {
         "Ok": {
           "actualWeight": {
-            "proofSize": "(rounded 4000)",
+            "proofSize": "(rounded 100000)",
             "refTime": "(rounded 200000000)",
           },
           "paysFee": "Yes",

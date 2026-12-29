@@ -108,7 +108,7 @@ exports[`collectives & asset hub > Asset Hub authorizes Collectives upgrade via 
       "result": {
         "Ok": {
           "actualWeight": {
-            "proofSize": "(rounded 4000)",
+            "proofSize": "(rounded 100000)",
             "refTime": "(rounded 200000000)",
           },
           "paysFee": "Yes",

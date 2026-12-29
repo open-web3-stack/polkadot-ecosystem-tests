@@ -649,8 +649,8 @@ exports[`assetHubKusama & karura > karura transfer KSM to assetHubKusama > to ch
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 500000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -819,8 +819,8 @@ exports[`assetHubKusama & karura > karura transfer KSM to assetHubKusama with li
       },
       "success": false,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 500000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",
@@ -996,8 +996,8 @@ exports[`assetHubKusama & karura > karura transfer USDT to assetHubKusama > to c
       },
       "success": true,
       "weightUsed": {
-        "proofSize": "(rounded 10000)",
-        "refTime": "(rounded 500000000)",
+        "proofSize": "(rounded 90000)",
+        "refTime": "(rounded 4000000000)",
       },
     },
     "method": "Processed",

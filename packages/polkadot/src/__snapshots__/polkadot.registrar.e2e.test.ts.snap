@@ -118,7 +118,7 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > bob para
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -143,7 +143,7 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > cannot d
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -168,7 +168,7 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > deregist
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -193,7 +193,7 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > deregist
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -218,7 +218,7 @@ exports[`Polkadot Registrar > pallet registrar - deregister functions > register
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -255,7 +255,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > alice dupl
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -280,7 +280,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > cannot reg
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -305,7 +305,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > cannot reg
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -330,7 +330,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > cannot reg
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -355,7 +355,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > cannot reg
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -380,7 +380,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > cannot reg
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -405,7 +405,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > deregister
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 900000000)",
+          "refTime": "(rounded 1000000000)",
         },
       },
     },
@@ -430,7 +430,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > non-manage
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -455,7 +455,7 @@ exports[`Polkadot Registrar > pallet registrar - register functions > register p
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -542,7 +542,7 @@ exports[`Polkadot Registrar > pallet registrar - reserve functions > register pa
         "paysFee": "Yes",
         "weight": {
           "proofSize": "(rounded 10000)",
-          "refTime": "(rounded 6000000000)",
+          "refTime": "(rounded 7000000000)",
         },
       },
     },
@@ -753,8 +753,8 @@ exports[`Polkadot Registrar > pallet registrar - set current head > alice locked
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 500000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -783,8 +783,8 @@ exports[`Polkadot Registrar > pallet registrar - set current head > bob set curr
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 500000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
@@ -828,8 +828,8 @@ exports[`Polkadot Registrar > pallet registrar - set current head > set current 
         "class": "Normal",
         "paysFee": "Yes",
         "weight": {
-          "proofSize": "(rounded 7000)",
-          "refTime": "(rounded 500000000)",
+          "proofSize": "(rounded 10000)",
+          "refTime": "(rounded 600000000)",
         },
       },
     },
