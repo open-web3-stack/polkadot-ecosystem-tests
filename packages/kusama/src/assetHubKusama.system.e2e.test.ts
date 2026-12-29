@@ -5,6 +5,7 @@ import {
   systemE2ETestsForParaWithScheduler,
   systemE2ETestsViaRemoteScheduler,
   type TestConfig,
+  upgradeBlockerTests,
 } from '@e2e-test/shared'
 
 const testConfig: TestConfig = {
@@ -16,3 +17,5 @@ registerTestTree(governanceChainSelfUpgradeViaRootReferendumSuite(assetHubKusama
 registerTestTree(systemE2ETestsViaRemoteScheduler(kusama, assetHubKusama, testConfig))
 
 registerTestTree(systemE2ETestsForParaWithScheduler(assetHubKusama, testConfig))
+
+registerTestTree(upgradeBlockerTests(assetHubKusama, testConfig))

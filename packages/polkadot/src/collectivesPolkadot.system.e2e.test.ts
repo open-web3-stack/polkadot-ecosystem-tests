@@ -4,6 +4,7 @@ import {
   systemE2ETestsForParaWithScheduler,
   systemE2ETestsViaRemoteScheduler,
   type TestConfig,
+  upgradeBlockerTests,
 } from '@e2e-test/shared'
 
 const testConfig: TestConfig = {
@@ -13,3 +14,5 @@ const testConfig: TestConfig = {
 registerTestTree(systemE2ETestsForParaWithScheduler(collectivesPolkadot, testConfig))
 
 registerTestTree(systemE2ETestsViaRemoteScheduler(assetHubPolkadot, collectivesPolkadot, testConfig))
+
+registerTestTree(upgradeBlockerTests(collectivesPolkadot, testConfig))

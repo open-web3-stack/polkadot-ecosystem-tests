@@ -23,7 +23,6 @@ import {
   upgradeWindow,
 } from './helpers/index.js'
 import type { RootTestTree } from './types.js'
-import { upgradeBlockedByOverlappingUpgradeTests, upgradeBlockedByRestrictionSignalTests } from './upgrade.js'
 
 type SetCodeFn = (code: Uint8Array | HexString) => SubmittableExtrinsic<'promise'>
 type AuthorizeUpgradeFn = (codeHash: string | Uint8Array<ArrayBufferLike>) => SubmittableExtrinsic<'promise'>
@@ -824,16 +823,6 @@ export function systemE2ETestsViaRemoteScheduler<
         kind: 'test',
         label: `expecting set_code to fail as sending WASM from relay to para should exceed XCM limits (via ${governanceChain.name})`,
         testFn: async () => await setCodeViaRemoteSchedulerTests(governanceClient, toBeUpgradedClient),
-      },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by overlapping pending validation code`,
-        testFn: async (ctx) => await upgradeBlockedByOverlappingUpgradeTests(toBeUpgradedChain, ctx),
-      },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by relay chain upgrade restriction signal`,
-        testFn: async (ctx) => await upgradeBlockedByRestrictionSignalTests(toBeUpgradedChain, ctx),
       },
     ],
   }

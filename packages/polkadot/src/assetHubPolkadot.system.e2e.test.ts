@@ -4,6 +4,7 @@ import {
   registerTestTree,
   systemE2ETestsForParaWithScheduler,
   type TestConfig,
+  upgradeBlockerTests,
 } from '@e2e-test/shared'
 
 const testConfigForLocalScheduler: TestConfig = {
@@ -13,3 +14,5 @@ const testConfigForLocalScheduler: TestConfig = {
 registerTestTree(systemE2ETestsForParaWithScheduler(assetHubPolkadot, testConfigForLocalScheduler))
 
 registerTestTree(governanceChainSelfUpgradeViaRootReferendumSuite(assetHubPolkadot, testConfigForLocalScheduler))
+
+registerTestTree(upgradeBlockerTests(assetHubPolkadot, testConfigForLocalScheduler))
