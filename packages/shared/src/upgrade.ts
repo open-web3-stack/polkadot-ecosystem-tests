@@ -11,7 +11,7 @@ import { type RootTestTree, sendWhitelistCallViaXcmTransact } from '@e2e-test/sh
 
 import type { SubmittableExtrinsic } from '@polkadot/api/types'
 import type { IU8a } from '@polkadot/types/types'
-import { bufferToU8a, compactAddLength, u8aConcat, u8aToHex } from '@polkadot/util'
+import { bnToU8a, bufferToU8a, compactAddLength, u8aConcat, u8aToHex } from '@polkadot/util'
 import type { HexString } from '@polkadot/util/types'
 import { xxhashAsU8a } from '@polkadot/util-crypto'
 
@@ -64,12 +64,8 @@ async function skipIfRealUpgradePending(client: Client, ctx?: { skip: (reason?: 
  * Key of a relay chain `Paras` map entry for one para, as a parachain reads it from the relay
  * state in its validation data. Both upgrade signals are `twox64Concat` maps keyed by `ParaId`.
  */
-function relayParasKey(
-  client: Client,
-  item: 'UpgradeRestrictionSignal' | 'UpgradeGoAheadSignal',
-  paraId: number,
-): HexString {
-  const id = client.api.createType('u32', paraId).toU8a()
+function relayParasKey(item: 'UpgradeRestrictionSignal' | 'UpgradeGoAheadSignal', paraId: number): HexString {
+  const id = bnToU8a(paraId, { bitLength: 32 })
   return u8aToHex(u8aConcat(xxhashAsU8a('Paras', 128), xxhashAsU8a(item, 128), xxhashAsU8a(id, 64), id))
 }
 
@@ -77,21 +73,55 @@ function relayParasKey(
 const UPGRADE_RESTRICTION_PRESENT: HexString = '0x00'
 
 /**
- * Authorize the chain's current code without governance, and fund alice to apply it.
+ * Prepare a same-code upgrade without governance, in one storage write:
  *
- * Any pending validation code from the fork point is removed, so the test starts from a chain
- * with no upgrade in flight.
+ * - authorize the chain's current code, without the version check
+ * - fund alice to submit `applyAuthorizedUpgrade`
+ * - set `PendingValidationCode` to the current code, or clear it
+ *
+ * Returns the current code.
  */
-async function authorizeCurrentCode(client: Client): Promise<Uint8Array> {
+async function setUpSameCodeUpgrade(client: Client, { codePending }: { codePending: boolean }): Promise<Uint8Array> {
   const currentWasm = bufferToU8a(Buffer.from((await client.chain.head.wasm).slice(2), 'hex'))
   await client.dev.setStorage({
     System: {
       account: [[[devAccounts.alice.address], { providers: 1, data: { free: 100000 * 1e10 } }]],
       authorizedUpgrade: { codeHash: client.api.registry.hash(currentWasm).toHex(), checkVersion: false },
     },
-    ParachainSystem: { pendingValidationCode: null },
+    ParachainSystem: { pendingValidationCode: codePending ? u8aToHex(currentWasm) : null },
   })
   return currentWasm
+}
+
+/**
+ * Tests that a real upgrade in flight blocks a parachain's own upgrade: the relay chain's
+ * cooldown, and code already pending.
+ *
+ * Both tests depend only on the parachain, so each parachain registers this tree once, in its
+ * system test file. Relay chains have neither mechanism: registering the tree for one throws when
+ * the test file loads.
+ */
+export function upgradeBlockerTests(chain: Chain<any, any>, testConfig: TestConfig): RootTestTree {
+  const { paraId } = chain
+  if (paraId === undefined) {
+    throw new Error(`upgradeBlockerTests needs a parachain, and ${chain.name} is a relay chain`)
+  }
+  return {
+    kind: 'describe',
+    label: testConfig.testSuiteName,
+    children: [
+      {
+        kind: 'test',
+        label: 'applyAuthorizedUpgrade blocked by overlapping pending validation code',
+        testFn: async () => await pendingCodeBlocksUpgrade(chain, paraId),
+      },
+      {
+        kind: 'test',
+        label: 'applyAuthorizedUpgrade blocked by relay chain upgrade restriction signal',
+        testFn: async () => await restrictionSignalBlocksUpgrade(chain, paraId),
+      },
+    ],
+  }
 }
 
 /**
@@ -106,22 +136,13 @@ async function authorizeCurrentCode(client: Client): Promise<Uint8Array> {
  * 2. Apply it in a block whose relay state reports the restriction: `ProhibitedByPolkadot`
  * 3. Apply it again in a block whose relay state has no restriction: the code is stored
  */
-export async function upgradeBlockedByRestrictionSignalTests<
-  TCustom extends Record<string, unknown> | undefined,
-  TInitStorages extends Record<string, Record<string, any>> | undefined,
->(chain: Chain<TCustom, TInitStorages>, ctx?: { skip: (reason?: string) => void }) {
-  if (chain.isRelayChain) {
-    ctx?.skip?.('Only relevant for parachains')
-    return
-  }
-
+async function restrictionSignalBlocksUpgrade(chain: Chain<any, any>, paraId: number) {
   const [client] = await createNetworks(chain)
   try {
-    const paraId = (await client.api.query.parachainInfo.parachainId()).toPrimitive() as number
-    const restriction = relayParasKey(client, 'UpgradeRestrictionSignal', paraId)
+    const restriction = relayParasKey('UpgradeRestrictionSignal', paraId)
 
     // 1. Authorize the current code
-    const currentWasm = await authorizeCurrentCode(client)
+    const currentWasm = await setUpSameCodeUpgrade(client, { codePending: false })
     const apply = () => client.api.tx.system.applyAuthorizedUpgrade(compactAddLength(currentWasm))
 
     // 2. Restriction present: refused
@@ -153,22 +174,11 @@ export async function upgradeBlockedByRestrictionSignalTests<
  * 2. Apply it in a block whose relay state has no go-ahead and no restriction:
  *    `OverlappingUpgrades`
  */
-export async function upgradeBlockedByOverlappingUpgradeTests<
-  TCustom extends Record<string, unknown> | undefined,
-  TInitStorages extends Record<string, Record<string, any>> | undefined,
->(chain: Chain<TCustom, TInitStorages>, ctx?: { skip: (reason?: string) => void }) {
-  if (chain.isRelayChain) {
-    ctx?.skip?.('Only relevant for parachains')
-    return
-  }
-
+async function pendingCodeBlocksUpgrade(chain: Chain<any, any>, paraId: number) {
   const [client] = await createNetworks(chain)
   try {
-    const paraId = (await client.api.query.parachainInfo.parachainId()).toPrimitive() as number
-
     // 1. Authorize the current code and make it pending
-    const currentWasm = await authorizeCurrentCode(client)
-    await client.dev.setStorage({ ParachainSystem: { pendingValidationCode: u8aToHex(currentWasm) } })
+    const currentWasm = await setUpSameCodeUpgrade(client, { codePending: true })
 
     // 2. Apply while code is pending: refused
     await sendTransaction(
@@ -176,8 +186,8 @@ export async function upgradeBlockedByOverlappingUpgradeTests<
     )
     await client.dev.newBlock({
       relayChainStateOverrides: [
-        [relayParasKey(client, 'UpgradeGoAheadSignal', paraId), null],
-        [relayParasKey(client, 'UpgradeRestrictionSignal', paraId), null],
+        [relayParasKey('UpgradeGoAheadSignal', paraId), null],
+        [relayParasKey('UpgradeRestrictionSignal', paraId), null],
       ],
     })
     assert.equal(upgradeWindow(client.api, await client.api.query.system.events()), UpgradeWindow.PendingCode)
@@ -935,16 +945,6 @@ export function governanceChainSelfUpgradeViaRootReferendumSuite<
         label: `authorize_upgrade doesnt allow upgrade to the same wasm (via Root referendum)`,
         testFn: async () => await authorizeUpgradeViaRootReferendumTests(governanceChain, governanceChain),
       },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by overlapping pending validation code`,
-        testFn: async (ctx) => await upgradeBlockedByOverlappingUpgradeTests(governanceChain, ctx),
-      },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by relay chain upgrade restriction signal`,
-        testFn: async (ctx) => await upgradeBlockedByRestrictionSignalTests(governanceChain, ctx),
-      },
     ],
   }
 }
@@ -994,16 +994,6 @@ export function governanceChainUpgradesOtherChainViaRootReferendumSuite<
         kind: 'test',
         label: `authorize_upgrade doesnt allow upgrade to the same wasm (via Root referendum)`,
         testFn: async () => await authorizeUpgradeViaRootReferendumTests(governanceChain, toBeUpgradedChain),
-      },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by overlapping pending validation code`,
-        testFn: async (ctx) => await upgradeBlockedByOverlappingUpgradeTests(toBeUpgradedChain, ctx),
-      },
-      {
-        kind: 'test',
-        label: `applyAuthorizedUpgrade blocked by relay chain upgrade restriction signal`,
-        testFn: async (ctx) => await upgradeBlockedByRestrictionSignalTests(toBeUpgradedChain, ctx),
       },
     ],
   }
