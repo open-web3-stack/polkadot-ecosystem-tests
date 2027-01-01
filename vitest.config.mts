@@ -26,6 +26,9 @@ export default defineConfig({
 			'**/node_modules/**',
 			'**/.git/**',
 			'packages/kusama/src/bifrostKusama.*.test.ts',
+			// No public Basilisk endpoint works: rpc.basilisk.cloud returns 502 from Cloudflare, and
+			// basilisk-rpc.n.dwellir.com no longer resolves. Restore when an endpoint works again.
+			'packages/kusama/src/basilisk.*.test.ts',
 			'packages/kusama/src/karura.bifrostKusama.xcm.test.ts',
 			'packages/polkadot/src/acala.bifrostPolkadot.xcm.test.ts',
 			// Hydration runtime 455: on a fork, BuyExecution for DOT fails with AssetNotFound in
