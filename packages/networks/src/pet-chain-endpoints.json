@@ -1,22 +1,22 @@
 {
   "polkadot": [
     "wss://rpc-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io",
     "wss://polkadot-rpc.n.dwellir.com",
-    "wss://rpc-polkadot.helixstreet.io"
+    "wss://rpc-polkadot.helixstreet.io",
+    "wss://dot-rpc.stakeworld.io"
   ],
   "assetHubWestend": [
     "wss://asset-hub-westend-rpc.n.dwellir.com",
     "wss://westend-asset-hub-rpc.polkadot.io"
   ],
   "collectivesWestend": [
-    "wss://westend-collectives-rpc.polkadot.io",
-    "wss://collectives-westend-rpc.n.dwellir.com"
+    "wss://collectives-westend-rpc.n.dwellir.com",
+    "wss://westend-collectives-rpc.polkadot.io"
   ],
   "assetHubPolkadot": [
     "wss://rpc-asset-hub-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io/assethub",
-    "wss://asset-hub-polkadot-rpc.n.dwellir.com"
+    "wss://asset-hub-polkadot-rpc.n.dwellir.com",
+    "wss://dot-rpc.stakeworld.io/assethub"
   ],
   "bridgeHubPolkadot": [
     "wss://rpc-bridge-hub-polkadot.luckyfriday.io",
@@ -25,13 +25,13 @@
   ],
   "collectivesPolkadot": [
     "wss://rpc-collectives-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io/collectives",
-    "wss://collectives-polkadot-rpc.n.dwellir.com"
+    "wss://collectives-polkadot-rpc.n.dwellir.com",
+    "wss://dot-rpc.stakeworld.io/collectives"
   ],
   "coretimePolkadot": [
     "wss://rpc-coretime-polkadot.luckyfriday.io",
-    "wss://dot-rpc.stakeworld.io/coretime",
-    "wss://coretime-polkadot-rpc.n.dwellir.com"
+    "wss://coretime-polkadot-rpc.n.dwellir.com",
+    "wss://dot-rpc.stakeworld.io/coretime"
   ],
   "bulletinPolkadot": [
     "wss://bulletin-rpc.polkadot.io"
@@ -42,9 +42,9 @@
     "wss://people-polkadot-rpc.n.dwellir.com"
   ],
   "acala": [
-    "wss://acala-rpc-0.aca-api.network",
     "wss://acala-rpc.aca-api.network",
     "wss://acala-rpc-1.aca-api.network",
+    "wss://acala-rpc-0.aca-api.network",
     "wss://acala-rpc-3.aca-api.network/ws",
     "wss://rpc-acala.luckyfriday.io"
   ],
